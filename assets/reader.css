@@ -105,7 +105,17 @@
 .legend-swatch.is-known { border-color: #2fbf71; }
 .legend-swatch.is-invalid { border-color: #9aa0a6; }
 
-.reader-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.reader-actions { display: flex; gap: 10px; flex-wrap: wrap; position: relative; z-index: 2; }
+/* カメラボタンは常に明るく、覆われずに押せること */
+#toggle-camera {
+  background: var(--accent-bright);
+  color: var(--accent-text);
+  opacity: 1;
+  min-height: 48px;
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
 .reader-actions .btn { flex: 1 1 auto; padding: 11px 16px; font-size: 14px; }
 .wide-btn { width: 100%; padding: 12px 16px; font-size: 14px; }
 

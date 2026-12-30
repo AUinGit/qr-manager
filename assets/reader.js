@@ -320,6 +320,93 @@
 
   function setStatus(message) { statusEl.textContent = message; }
 
+  // 初期化の一部が失敗しても全体が止まらないよう分離する。
+  // 失敗は状態表示に出し、カメラボタンなど他の操作は生き残る。
+  function safeInit(label, fn) {
+    try { fn(); }
+    catch (e) {
+      setStatus(label + "の初期化に失敗しました（" +
+        (e && e.message ? e.message : e) + "）。再読み込みしてください。");
+    }
+  }
+
+  /* ----- カメラの起動・停止（リスナーは初期化の早い段階で登録） -----
+   * 後段の初期化で例外が起きても、ボタンだけは必ず反応して
+   * 理由が状態表示に出るようにする。 */
+  var stream = null;
+  var cameraTimer = null;
+  var decoding = false;
+  var cameraStarting = false;
+  function cameraErrorMessage(err) {
+    var name = err && err.name ? err.name : "";
+    if (name === "NotAllowedError" || name === "SecurityError") {
+      return "カメラの許可が得られませんでした。ブラウザのサイト設定で" +
+        "カメラを許可してから、もう一度押してください。";
+    }
+    if (name === "NotFoundError" || name === "OverconstrainedError") {
+      return "使えるカメラが見つかりませんでした。";
+    }
+    if (name === "NotReadableError" || name === "AbortError") {
+      return "カメラを開始できませんでした。他のアプリがカメラを使っていないか確認してください。";
+    }
+    return "カメラを起動できませんでした" + (name ? "（" + name + "）" : "") +
+      "。許可とHTTPS接続を確認してください。";
+  }
+
+  function onToggleCamera() {
+    if (stream) {
+      stopCamera();
+      setStatus("カメラを停止しました。");
+      return;
+    }
+    if (cameraStarting) {
+      setStatus("カメラを起動中です。少し待ってください。");
+      return;
+    }
+    if (!global.isSecureContext) {
+      setStatus("カメラはHTTPS（またはlocalhost）で開いたときだけ使えます。" +
+        "今のURLでは起動できません。画像から読み取ってください。");
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus("このブラウザではカメラを使えません。画像から読み取ってください。");
+      return;
+    }
+    cameraStarting = true;
+    setStatus("カメラを起動中…許可を求められたら許可してください。");
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } },
+      audio: false
+    }).then(function (s) {
+      stream = s;
+      var video = $("camera-video");
+      video.srcObject = s;
+      video.hidden = false;
+      $("scan-guide").hidden = false;
+      $("scan-overlay").hidden = false;
+      $("scan-legend").hidden = false;
+      $("camera-placeholder").hidden = true;
+      $("toggle-camera").textContent = "カメラを停止";
+      return video.play();
+    }).then(function () {
+      cameraStarting = false;
+      setStatus("カメラで読み取り中。読み取れたQRコードに枠が付きます。");
+      cameraLoop();
+      if (!overlayRaf) overlayRaf = global.requestAnimationFrame(overlayLoop);
+    }).catch(function (err) {
+      cameraStarting = false;
+      try { stopCamera(); } catch (e) { /* 表示を優先 */ }
+      setStatus(cameraErrorMessage(err));
+    });
+  }
+
+  safeInit("カメラボタン", function () {
+    $("toggle-camera").addEventListener("click", onToggleCamera);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden && stream) stopCamera();
+    });
+  });
+
   function escapeHtml(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -564,42 +651,41 @@
     chain.then(function () { ingestIds(all, "画像" + files.length + "枚"); });
   }
 
-  $("pick-images").addEventListener("click", function () { $("image-input").click(); });
-  $("image-input").addEventListener("change", function (e) {
-    handleImageFiles(e.target.files);
-    e.target.value = "";
-  });
+  safeInit("画像インポート", function () {
+    $("pick-images").addEventListener("click", function () { $("image-input").click(); });
+    $("image-input").addEventListener("change", function (e) {
+      handleImageFiles(e.target.files);
+      e.target.value = "";
+    });
 
-  var dropZone = $("drop-zone");
-  dropZone.addEventListener("click", function () { $("image-input").click(); });
-  dropZone.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("image-input").click(); }
-  });
-  ["dragenter", "dragover"].forEach(function (type) {
-    dropZone.addEventListener(type, function (e) {
-      e.preventDefault();
-      dropZone.classList.add("dragging");
+    var dropZone = $("drop-zone");
+    dropZone.addEventListener("click", function () { $("image-input").click(); });
+    dropZone.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("image-input").click(); }
     });
-  });
-  ["dragleave", "drop"].forEach(function (type) {
-    dropZone.addEventListener(type, function (e) {
-      e.preventDefault();
-      dropZone.classList.remove("dragging");
+    ["dragenter", "dragover"].forEach(function (type) {
+      dropZone.addEventListener(type, function (e) {
+        e.preventDefault();
+        dropZone.classList.add("dragging");
+      });
     });
-  });
-  dropZone.addEventListener("drop", function (e) {
-    handleImageFiles(e.dataTransfer.files);
-  });
-  document.addEventListener("paste", function (e) {
-    var files = e.clipboardData && e.clipboardData.files;
-    if (files && files.length) handleImageFiles(files);
+    ["dragleave", "drop"].forEach(function (type) {
+      dropZone.addEventListener(type, function (e) {
+        e.preventDefault();
+        dropZone.classList.remove("dragging");
+      });
+    });
+    dropZone.addEventListener("drop", function (e) {
+      handleImageFiles(e.dataTransfer.files);
+    });
+    document.addEventListener("paste", function (e) {
+      var files = e.clipboardData && e.clipboardData.files;
+      if (files && files.length) handleImageFiles(files);
+    });
+
   });
 
   /* ----- カメラ ----- */
-
-  var stream = null;
-  var cameraTimer = null;
-  var decoding = false;
 
   /* 読み取れたQRの枠表示。
    * overlayHits は映像の実解像度座標で保持し、描画のたびに
@@ -797,182 +883,165 @@
     });
   }
 
-  $("toggle-camera").addEventListener("click", function () {
-    if (stream) {
-      stopCamera();
-      setStatus("カメラを停止しました。");
-      return;
-    }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setStatus("このブラウザではカメラを使えません。画像から読み取ってください。");
-      return;
-    }
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" } },
-      audio: false
-    }).then(function (s) {
-      stream = s;
-      var video = $("camera-video");
-      video.srcObject = s;
-      video.hidden = false;
-      $("scan-guide").hidden = false;
-      $("scan-overlay").hidden = false;
-      $("scan-legend").hidden = false;
-      $("camera-placeholder").hidden = true;
-      $("toggle-camera").textContent = "カメラを停止";
-      return video.play();
-    }).then(function () {
-      setStatus("カメラで読み取り中。読み取れたQRコードに枠が付きます。");
-      cameraLoop();
-      if (!overlayRaf) overlayRaf = global.requestAnimationFrame(overlayLoop);
-    }).catch(function (err) {
-      stopCamera();
-      setStatus("カメラを起動できませんでした（" + err.name + "）。許可とHTTPS接続を確認してください。");
-    });
-  });
-  document.addEventListener("visibilitychange", function () {
-    if (document.hidden && stream) stopCamera();
-  });
 
   /* ----- 手入力 ----- */
 
-  $("manual-form").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var input = $("manual-id");
-    ingestIds([input.value], "手入力");
-    input.value = "";
-    input.focus();
+  safeInit("手入力", function () {
+    $("manual-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var input = $("manual-id");
+      ingestIds([input.value], "手入力");
+      input.value = "";
+      input.focus();
+    });
+
   });
 
   /* ----- 一覧の操作 ----- */
 
-  document.addEventListener("click", function (e) {
-    var btn = e.target.closest ? e.target.closest("[data-act]") : null;
-    if (!btn) return;
-    var card = btn.closest(".item-card");
-    if (!card) return;
-    var id = card.getAttribute("data-id");
-    var act = btn.getAttribute("data-act");
-    if (act === "edit") {
-      var key = btn.getAttribute("data-where") + ":" + id;
-      editingId = editingId === key ? null : key;
+  safeInit("一覧の操作", function () {
+    document.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest("[data-act]") : null;
+      if (!btn) return;
+      var card = btn.closest(".item-card");
+      if (!card) return;
+      var id = card.getAttribute("data-id");
+      var act = btn.getAttribute("data-act");
+      if (act === "edit") {
+        var key = btn.getAttribute("data-where") + ":" + id;
+        editingId = editingId === key ? null : key;
+        render();
+      } else if (act === "remove-temp") {
+        tempIds = tempIds.filter(function (t) { return t !== id; });
+        saveTemp();
+        render();
+        setStatus("ID " + id + " を一時リストから外しました。");
+      } else if (act === "to-temp") {
+        ingestIds([id], "登録済み一覧");
+      } else if (act === "delete") {
+        if (global.confirm("ID " + id + " の登録を削除しますか。")) {
+          delete data.items[id];
+          saveData();
+          render();
+          setStatus("ID " + id + " の登録を削除しました。");
+        }
+      }
+    });
+
+    document.addEventListener("submit", function (e) {
+      var form = e.target.closest ? e.target.closest("[data-edit-form]") : null;
+      if (!form) return;
+      e.preventDefault();
+      var card = form.closest(".item-card");
+      var id = card.getAttribute("data-id");
+      var fields = {};
+      EDITABLE_FIELDS.forEach(function (key) {
+        fields[key] = form.elements[key].value.trim();
+      });
+      try {
+        upsertItem(data, id, fields);
+      } catch (err) {
+        form.querySelector(".form-error").textContent = err.message;
+        return;
+      }
+      saveData();
+      editingId = null;
       render();
-    } else if (act === "remove-temp") {
-      tempIds = tempIds.filter(function (t) { return t !== id; });
+      setStatus("ID " + id + " を保存しました。");
+    });
+
+  });
+
+  safeInit("リセット", function () {
+    $("reset-temp").addEventListener("click", function () {
+      if (!tempIds.length) return;
+      tempIds = [];
       saveTemp();
       render();
-      setStatus("ID " + id + " を一時リストから外しました。");
-    } else if (act === "to-temp") {
-      ingestIds([id], "登録済み一覧");
-    } else if (act === "delete") {
-      if (global.confirm("ID " + id + " の登録を削除しますか。")) {
-        delete data.items[id];
-        saveData();
-        render();
-        setStatus("ID " + id + " の登録を削除しました。");
-      }
-    }
-  });
-
-  document.addEventListener("submit", function (e) {
-    var form = e.target.closest ? e.target.closest("[data-edit-form]") : null;
-    if (!form) return;
-    e.preventDefault();
-    var card = form.closest(".item-card");
-    var id = card.getAttribute("data-id");
-    var fields = {};
-    EDITABLE_FIELDS.forEach(function (key) {
-      fields[key] = form.elements[key].value.trim();
+      setStatus("一時リストを空にしました。登録済みの情報は残っています。");
     });
-    try {
-      upsertItem(data, id, fields);
-    } catch (err) {
-      form.querySelector(".form-error").textContent = err.message;
-      return;
-    }
-    saveData();
-    editingId = null;
-    render();
-    setStatus("ID " + id + " を保存しました。");
-  });
 
-  $("reset-temp").addEventListener("click", function () {
-    if (!tempIds.length) return;
-    tempIds = [];
-    saveTemp();
-    render();
-    setStatus("一時リストを空にしました。登録済みの情報は残っています。");
   });
 
   /* ----- 一括変更 ----- */
 
-  $("bulk-form").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var errorEl = $("bulk-error");
-    errorEl.textContent = "";
-    if (!tempIds.length) {
-      errorEl.textContent = "一時リストが空です。先に読み取ってください。";
-      return;
-    }
-    var fields = {};
-    var map = {
-      location: "bulk-location", deadline: "bulk-deadline", name: "bulk-name",
-      subject: "bulk-subject", note: "bulk-note"
-    };
-    Object.keys(map).forEach(function (key) {
-      var value = $(map[key]).value.trim();
-      if (value !== "") fields[key] = value;
+  safeInit("一括変更", function () {
+    $("bulk-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var errorEl = $("bulk-error");
+      errorEl.textContent = "";
+      if (!tempIds.length) {
+        errorEl.textContent = "一時リストが空です。先に読み取ってください。";
+        return;
+      }
+      var fields = {};
+      var map = {
+        location: "bulk-location", deadline: "bulk-deadline", name: "bulk-name",
+        subject: "bulk-subject", note: "bulk-note"
+      };
+      Object.keys(map).forEach(function (key) {
+        var value = $(map[key]).value.trim();
+        if (value !== "") fields[key] = value;
+      });
+      if ($("bulk-clear-deadline").checked) fields.deadline = "";
+      if (!Object.keys(fields).length) {
+        errorEl.textContent = "変更する項目を1つ以上入力してください。";
+        return;
+      }
+      try {
+        applyBulk(data, tempIds.slice(), fields);
+      } catch (err) {
+        errorEl.textContent = err.message;
+        return;
+      }
+      saveData();
+      var count = tempIds.length;
+      Object.keys(map).forEach(function (key) { $(map[key]).value = ""; });
+      $("bulk-clear-deadline").checked = false;
+      if ($("bulk-reset-after").checked) {
+        tempIds = [];
+        saveTemp();
+      }
+      render();
+      setStatus(count + "件に一括変更を適用しました。");
     });
-    if ($("bulk-clear-deadline").checked) fields.deadline = "";
-    if (!Object.keys(fields).length) {
-      errorEl.textContent = "変更する項目を1つ以上入力してください。";
-      return;
-    }
-    try {
-      applyBulk(data, tempIds.slice(), fields);
-    } catch (err) {
-      errorEl.textContent = err.message;
-      return;
-    }
-    saveData();
-    var count = tempIds.length;
-    Object.keys(map).forEach(function (key) { $(map[key]).value = ""; });
-    $("bulk-clear-deadline").checked = false;
-    if ($("bulk-reset-after").checked) {
-      tempIds = [];
-      saveTemp();
-    }
-    render();
-    setStatus(count + "件に一括変更を適用しました。");
+
   });
 
   /* ----- 検索・JSON入出力 ----- */
 
-  $("search").addEventListener("input", render);
+  safeInit("検索とJSON入出力", function () {
+    $("search").addEventListener("input", render);
 
-  $("export-json").addEventListener("click", function () {
-    var payload = exportData(data);
-    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    var stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-    global.QRCommon.downloadBlob(blob, "qr-manager-reader-" + stamp + ".json");
-    setStatus(Object.keys(data.items).length + "件をJSONに書き出しました。");
-  });
-
-  $("pick-json").addEventListener("click", function () { $("json-input").click(); });
-  $("json-input").addEventListener("change", function (e) {
-    var file = e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    file.text().then(function (text) {
-      var result = importData(data, JSON.parse(text));
-      saveData();
-      render();
-      setStatus("JSONを読み込みました：新規" + result.added + "件、上書き" +
-        result.updated + "件、除外" + result.skipped + "件。");
-    }).catch(function (err) {
-      setStatus("JSONを読み込めませんでした：" + err.message);
+    $("export-json").addEventListener("click", function () {
+      var payload = exportData(data);
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      var stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      global.QRCommon.downloadBlob(blob, "qr-manager-reader-" + stamp + ".json");
+      setStatus(Object.keys(data.items).length + "件をJSONに書き出しました。");
     });
+
+    $("pick-json").addEventListener("click", function () { $("json-input").click(); });
+    $("json-input").addEventListener("change", function (e) {
+      var file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      file.text().then(function (text) {
+        var result = importData(data, JSON.parse(text));
+        saveData();
+        render();
+        setStatus("JSONを読み込みました：新規" + result.added + "件、上書き" +
+          result.updated + "件、除外" + result.skipped + "件。");
+      }).catch(function (err) {
+        setStatus("JSONを読み込めませんでした：" + err.message);
+      });
+    });
+
   });
 
-  render();
+  safeInit("一覧の表示", render);
+  if (typeof global.__qrReaderReady === "function") global.__qrReaderReady();
+  if (statusEl.textContent === "読み込み中…") {
+    setStatus("読み込み完了。「カメラを起動」を押すか、画像を選んでください。");
+  }
 })(typeof window !== "undefined" ? window : globalThis);
