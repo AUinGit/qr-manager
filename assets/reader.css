@@ -76,6 +76,23 @@
   height: 100%;
   pointer-events: none;
 }
+/* 読み取り中の件数（カメラ表示の左上。数字の書き換えだけで更新する） */
+.camera-count {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(20, 19, 15, 0.72);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.camera-count[hidden] { display: none; }
 .scan-legend {
   display: flex;
   flex-wrap: wrap;

@@ -579,7 +579,8 @@
 
   /* カメラ読み取り中の凍結。
    * 読み取り中は「カメラを停止」以外を動かせなくし、カメラ映像と
-   * 枠表示以外の描画（一覧の再描画、件数、状態表示）を止める。
+   * 枠表示以外の描画（一覧の再描画、状態表示）を止める。件数だけは
+   * カメラ表示の中の数字書き換えで更新し続ける。
    * 記録自体は内部で続け、停止したときにまとめて反映する。
    * 一覧の再描画はカード生成に加えてガラス部品の置換（Reactルートと
    * canvasの生成）まで連鎖するため、読み取りのたびに走ると重い。 */
@@ -595,12 +596,24 @@
     statusEl.textContent = message;
   }
 
+  // カメラ表示の中の件数。凍結の例外として、数字のテキスト書き換え
+  // だけで更新する（一覧やガラス部品の再描画は伴わない）。
+  var cameraCountEl = $("camera-count");
+  function updateCameraCount() {
+    if (!cameraCountEl) return;
+    var text = "一時リスト " + tempIds.length + "件（今回 +" +
+      cameraSessionAdded + "）";
+    if (cameraCountEl.textContent !== text) cameraCountEl.textContent = text;
+  }
+
   function enterScanningFreeze() {
     scanningFrozen = true;
     pendingRender = false;
     pendingStatus = null;
     cameraSessionAdded = 0;
     cameraSessionInvalid = 0;
+    updateCameraCount();
+    if (cameraCountEl) cameraCountEl.hidden = false;
     document.documentElement.classList.add("camera-scanning");
     document.body.classList.add("camera-scanning");
     // 停止ボタン以外を操作不能にする（見た目は変えない）。
@@ -621,6 +634,7 @@
   function exitScanningFreeze() {
     if (!scanningFrozen) return;
     scanningFrozen = false;
+    if (cameraCountEl) cameraCountEl.hidden = true;
     document.documentElement.classList.remove("camera-scanning");
     document.body.classList.remove("camera-scanning");
     frozenInertEls.forEach(function (el) { el.inert = false; });
@@ -888,6 +902,7 @@
     if (scanningFrozen) {
       cameraSessionAdded += added;
       cameraSessionInvalid += invalid;
+      if (added > 0) updateCameraCount();
     }
     if (added > 0) {
       saveTemp();
