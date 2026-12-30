@@ -5,7 +5,8 @@
 // ボタン・入力欄のガラス化だけを行う。公式部品がない要素（カメラ映像、
 // ドロップ枠、凡例、バッジ、一覧カードの面）は素のCSSのまま。
 import { useEffect, useRef, useState } from 'react'
-import { createPortal, createRoot, type Root } from 'react-dom/client'
+import { createPortal } from 'react-dom'
+import { createRoot, type Root } from 'react-dom/client'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 
 import { GlassButton } from './components/liquid-glass/glass-button'
