@@ -150,7 +150,7 @@
   // 戻り値: [{data, corners: [{x,y}×4]}]（corners は左上→右上→右下→左下）
   // scanMode: "wholeOnly" なら全体走査だけ（カメラの高速フレーム用。
   // 1個だけ写っている通常の読み取りはこれで足り、タイル走査を省ける）。
-  function decodeImageDataLocated(imageData, jsQRfn, maxK, minK, inversionAttempts, scanMode) {
+  function decodeImageDataLocated(imageData, jsQRfn, maxK, minK, inversionAttempts, scanMode, options) {
     if (typeof jsQRfn !== "function") return [];
     var found = [];
     function tryRegion(x, y, w, h) {
@@ -175,7 +175,9 @@
       });
       if (!duplicate) found.push({ data: code.data, corners: corners });
     }
-    tryRegion(0, 0, imageData.width, imageData.height);
+    if (!options || !options.skipWhole) {
+      tryRegion(0, 0, imageData.width, imageData.height);
+    }
     if (scanMode === "wholeOnly") return found;
     var minDim = Math.min(imageData.width, imageData.height);
     var limit = maxK == null ? 6 : maxK;
@@ -184,15 +186,27 @@
       var tile = Math.round(minDim / k);
       if (tile < 120) break;
       var step = Math.max(60, Math.round(tile / 2));
+      var tiles = [];
       for (var y = 0; y < imageData.height; y += step) {
         for (var x = 0; x < imageData.width; x += step) {
           var w = Math.min(tile, imageData.width - x);
           var h = Math.min(tile, imageData.height - y);
-          if (w >= 100 && h >= 100) tryRegion(x, y, w, h);
+          if (w >= 100 && h >= 100) tiles.push({ x: x, y: y, w: w, h: h });
           if (x + w >= imageData.width) break;
         }
         if (y + tile >= imageData.height) break;
       }
+      if (options && options.focusRegions && options.focusRegions.length) {
+        // 既知QRでほぼ埋まっているタイルは後回し／省略し、
+        // 未登録が残っていそうなタイルから走査する。
+        tiles.forEach(function (t) {
+          t.knownCoverage = regionCoverage(t, options.focusRegions);
+        });
+        tiles = tiles.filter(function (t) { return t.knownCoverage < 0.85; });
+        tiles.sort(function (a, b) { return a.knownCoverage - b.knownCoverage; });
+        if (options.maxTiles) tiles = tiles.slice(0, options.maxTiles);
+      }
+      tiles.forEach(function (t) { tryRegion(t.x, t.y, t.w, t.h); });
     }
     return found;
   }
@@ -213,6 +227,212 @@
     );
   }
 
+  function cornersBBox(corners) {
+    var xs = corners.map(function (p) { return p.x; });
+    var ys = corners.map(function (p) { return p.y; });
+    return {
+      x: Math.min.apply(null, xs), y: Math.min.apply(null, ys),
+      w: Math.max.apply(null, xs) - Math.min.apply(null, xs),
+      h: Math.max.apply(null, ys) - Math.min.apply(null, ys)
+    };
+  }
+
+  // 四隅を中心から少し広げる（既知QRをマスクするとき、縁の
+  // ファインダパターンが残らないようにする。広げすぎると隣の
+  // 未登録QRまで覆うので、大きさの8%程度に留める）。
+  function expandCorners(corners, ratio) {
+    var center = cornersCenter(corners);
+    var r = ratio == null ? 0.08 : ratio;
+    return corners.map(function (p) {
+      return {
+        x: center.x + (p.x - center.x) * (1 + r * 2),
+        y: center.y + (p.y - center.y) * (1 + r * 2)
+      };
+    });
+  }
+
+  function pointInPolygon(x, y, polygon) {
+    var inside = false;
+    for (var i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      var xi = polygon[i].x, yi = polygon[i].y;
+      var xj = polygon[j].x, yj = polygon[j].y;
+      if ((yi > y) !== (yj > y) &&
+          x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  // 既知（記録済み／対象外と分かった）QRの領域を白で塗った複製を返す。
+  // regions は [{corners}]。元の imageData は変更しない。
+  function maskKnownRegions(imageData, regions) {
+    var data = new Uint8ClampedArray(imageData.data);
+    (regions || []).forEach(function (region) {
+      if (!region || !region.corners || region.corners.length < 3) return;
+      var polygon = expandCorners(region.corners);
+      var box = cornersBBox(polygon);
+      var x0 = Math.max(0, Math.floor(box.x));
+      var x1 = Math.min(imageData.width - 1, Math.ceil(box.x + box.w));
+      var y0 = Math.max(0, Math.floor(box.y));
+      var y1 = Math.min(imageData.height - 1, Math.ceil(box.y + box.h));
+      for (var y = y0; y <= y1; y++) {
+        for (var x = x0; x <= x1; x++) {
+          if (!pointInPolygon(x + 0.5, y + 0.5, polygon)) continue;
+          var i = (y * imageData.width + x) * 4;
+          data[i] = data[i + 1] = data[i + 2] = 255;
+          data[i + 3] = 255;
+        }
+      }
+    });
+    return { data: data, width: imageData.width, height: imageData.height };
+  }
+
+  // 矩形 tile のうち既知領域の外接矩形に覆われている割合（0〜1）。
+  function regionCoverage(tile, regions) {
+    var covered = 0;
+    (regions || []).forEach(function (region) {
+      if (!region || !region.corners) return;
+      var box = cornersBBox(expandCorners(region.corners));
+      var ix = Math.max(0, Math.min(tile.x + tile.w, box.x + box.w) -
+        Math.max(tile.x, box.x));
+      var iy = Math.max(0, Math.min(tile.y + tile.h, box.y + box.h) -
+        Math.max(tile.y, box.y));
+      covered += ix * iy;
+    });
+    return Math.min(1, covered / Math.max(1, tile.w * tile.h));
+  }
+
+  function medianOf(values) {
+    if (!values.length) return 0;
+    var sorted = values.slice().sort(function (a, b) { return a - b; });
+    return sorted[Math.floor(sorted.length / 2)];
+  }
+
+  // 既知領域をマスクした画像から、残っている黒い塊（＝未登録QRの
+  // 候補）を探す。8px格子で暗いセルを数え、隣り合うセルを塊にする。
+  // 既知QRの大きさの中央値が分かれば、それとかけ離れた塊
+  // （文字や影など）は候補から外し、近いものから順に返す。
+  function findCandidateClusters(imageData, knownRegions) {
+    var masked = maskKnownRegions(imageData, knownRegions);
+    var cell = 8;
+    var gw = Math.ceil(masked.width / cell);
+    var gh = Math.ceil(masked.height / cell);
+    var dark = new Uint8Array(gw * gh);
+    for (var gy = 0; gy < gh; gy++) {
+      for (var gx = 0; gx < gw; gx++) {
+        var n = 0, tot = 0;
+        for (var y = gy * cell; y < Math.min(masked.height, (gy + 1) * cell); y += 2) {
+          for (var x = gx * cell; x < Math.min(masked.width, (gx + 1) * cell); x += 2) {
+            tot++;
+            if (masked.data[(y * masked.width + x) * 4] < 128) n++;
+          }
+        }
+        if (tot && n / tot > 0.08) dark[gy * gw + gx] = 1;
+      }
+    }
+    var seen = new Uint8Array(gw * gh);
+    var clusters = [];
+    for (var i = 0; i < dark.length; i++) {
+      if (!dark[i] || seen[i]) continue;
+      var queue = [i];
+      seen[i] = 1;
+      var minX = Infinity, minY = Infinity, maxX = -1, maxY = -1, cells = 0;
+      while (queue.length) {
+        var cur = queue.pop();
+        var cx = cur % gw, cy = Math.floor(cur / gw);
+        cells++;
+        minX = Math.min(minX, cx); maxX = Math.max(maxX, cx);
+        minY = Math.min(minY, cy); maxY = Math.max(maxY, cy);
+        for (var yy = cy - 1; yy <= cy + 1; yy++) {
+          for (var xx = cx - 1; xx <= cx + 1; xx++) {
+            if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue;
+            var j = yy * gw + xx;
+            if (dark[j] && !seen[j]) { seen[j] = 1; queue.push(j); }
+          }
+        }
+      }
+      clusters.push({
+        x: minX * cell, y: minY * cell,
+        w: (maxX - minX + 1) * cell, h: (maxY - minY + 1) * cell,
+        cells: cells
+      });
+    }
+    var knownSize = medianOf((knownRegions || [])
+      .filter(function (r) { return r && r.corners; })
+      .map(function (r) { return cornersSize(r.corners); }));
+    clusters = clusters.filter(function (c) {
+      if (c.w < 24 || c.h < 24) return false;
+      var aspect = c.w / c.h;
+      if (aspect < 0.45 || aspect > 2.2) return false;
+      if (knownSize > 0) {
+        var size = Math.max(c.w, c.h);
+        if (size < knownSize * 0.45 || size > knownSize * 1.9) return false;
+      }
+      return true;
+    });
+    clusters.sort(function (a, b) {
+      if (!knownSize) return b.cells - a.cells;
+      var da = Math.abs(Math.log(Math.max(a.w, a.h) / knownSize));
+      var db = Math.abs(Math.log(Math.max(b.w, b.h) / knownSize));
+      return da - db;
+    });
+    return { masked: masked, clusters: clusters.slice(0, 24), knownSize: knownSize };
+  }
+
+  function extractScaledRegion(imageData, x, y, w, h, scale) {
+    var ow = Math.max(1, Math.round(w * scale));
+    var oh = Math.max(1, Math.round(h * scale));
+    var data = new Uint8ClampedArray(ow * oh * 4);
+    for (var oy = 0; oy < oh; oy++) {
+      for (var ox = 0; ox < ow; ox++) {
+        var sx = Math.min(imageData.width - 1,
+          Math.max(0, x + Math.floor(ox / scale)));
+        var sy = Math.min(imageData.height - 1,
+          Math.max(0, y + Math.floor(oy / scale)));
+        var si = (sy * imageData.width + sx) * 4;
+        var di = (oy * ow + ox) * 4;
+        data[di] = imageData.data[si];
+        data[di + 1] = imageData.data[si + 1];
+        data[di + 2] = imageData.data[si + 2];
+        data[di + 3] = 255;
+      }
+    }
+    return { data: data, width: ow, height: oh };
+  }
+
+  // 候補の塊だけを切り取って（必要なら拡大して）1個ずつ読む。
+  // 既知QRを何度も検出する労力を使わず、未登録だけに集中できる。
+  function decodeCandidateClusters(imageData, jsQRfn, knownRegions) {
+    if (typeof jsQRfn !== "function") return [];
+    var found = findCandidateClusters(imageData, knownRegions);
+    var hits = [];
+    found.clusters.forEach(function (c) {
+      var pad = Math.round(Math.max(c.w, c.h) * 0.28);
+      var x = c.x - pad, y = c.y - pad;
+      var w = c.w + pad * 2, h = c.h + pad * 2;
+      var scale = Math.max(1, Math.min(3, 192 / Math.max(w, h)));
+      var sub = extractScaledRegion(found.masked, x, y, w, h, scale);
+      var code = jsQRfn(sub.data, sub.width, sub.height, {
+        inversionAttempts: "dontInvert"
+      });
+      if (!code || !code.location) return;
+      var loc = code.location;
+      var corners = [
+        loc.topLeftCorner, loc.topRightCorner,
+        loc.bottomRightCorner, loc.bottomLeftCorner
+      ].map(function (p) {
+        return { x: x + p.x / scale, y: y + p.y / scale };
+      });
+      var center = cornersCenter(corners);
+      var duplicate = hits.some(function (hit) {
+        if (hit.data !== code.data) return false;
+        var cc = cornersCenter(hit.corners);
+        return Math.abs(cc.x - center.x) < 30 && Math.abs(cc.y - center.y) < 30;
+      });
+      if (!duplicate) hits.push({ data: code.data, corners: corners });
+    });
+    return hits;
+  }
+
   // ImageData から全QRの文字列を取り出す（同じIDは1件にまとまる）。
   function decodeImageData(imageData, jsQRfn, maxK) {
     var seen = {};
@@ -231,7 +451,24 @@
   // 大きさでないと読めないため、呼び出し側がフレームごとに分割数を
   // 回すことで、単体QRは毎フレーム速く、複数QRも大きさに応じて
   // 拾える。ラベルは白地に黒なので反転試行は省く。
-  function decodeCameraImageData(imageData, jsQRfn, tileK) {
+  // knownRegions と mode を渡すと未登録への集中走査になる。
+  // mode "candidate": 既知をマスクし、残った黒い塊だけを読む。
+  // mode "masked": 既知をマスクして通常走査（タイルは既知の少ない順）。
+  // mode 省略／"normal": 従来どおり全体＋タイル。
+  function decodeCameraImageData(imageData, jsQRfn, tileK, knownRegions, mode) {
+    if (mode === "candidate" && knownRegions && knownRegions.length) {
+      return decodeCandidateClusters(imageData, jsQRfn, knownRegions);
+    }
+    if (mode === "masked" && knownRegions && knownRegions.length) {
+      var masked = maskKnownRegions(imageData, knownRegions);
+      if (!tileK) {
+        return decodeImageDataLocated(masked, jsQRfn, 2, 2, "dontInvert",
+          "wholeOnly");
+      }
+      return decodeImageDataLocated(masked, jsQRfn, tileK, tileK,
+        "dontInvert", null,
+        { skipWhole: true, focusRegions: knownRegions, maxTiles: 28 });
+    }
     if (!tileK) {
       return decodeImageDataLocated(imageData, jsQRfn, 2, 2, "dontInvert",
         "wholeOnly");
@@ -280,6 +517,11 @@
     decodeImageData: decodeImageData,
     decodeImageDataLocated: decodeImageDataLocated,
     decodeCameraImageData: decodeCameraImageData,
+    maskKnownRegions: maskKnownRegions,
+    expandCorners: expandCorners,
+    regionCoverage: regionCoverage,
+    findCandidateClusters: findCandidateClusters,
+    decodeCandidateClusters: decodeCandidateClusters,
     coverTransform: coverTransform,
     mapPointCover: mapPointCover,
     EDITABLE_FIELDS: EDITABLE_FIELDS
@@ -593,9 +835,30 @@
 
   // canvas から全QRを位置付きで取り出す（カメラの枠表示用）。
   // corners は canvas のピクセル座標。tileK は jsQR 経路のタイル分割数
-  // （0=全体のみ。BarcodeDetector は1回で複数読めるので常に全走査）。
-  function decodeCanvasLocated(canvas, tileK) {
+  // （0=全体のみ）。
+  // knownRegions＋mode で未登録への集中走査になる:
+  //   "masked"    既知QRを白で塗ってから検出（BarcodeDetectorでも有効）
+  //   "candidate" 既知を消した後に残る黒い塊だけを jsQR で読む
+  //   "normal"    従来どおり（既知の位置更新用に定期的に挟む）
+  function decodeCanvasLocated(canvas, tileK, knownRegions, mode) {
+    if (mode === "candidate" && knownRegions && knownRegions.length) {
+      return Promise.resolve(decodeLocatedWithJsQr(canvas, tileK,
+        knownRegions, mode));
+    }
     if (barcodeDetector) {
+      if (mode === "masked" && knownRegions && knownRegions.length) {
+        var mctx = canvas.getContext("2d", { willReadFrequently: true });
+        mctx.fillStyle = "#ffffff";
+        knownRegions.forEach(function (region) {
+          var polygon = expandCorners(region.corners);
+          mctx.beginPath();
+          polygon.forEach(function (p, i) {
+            if (i === 0) mctx.moveTo(p.x, p.y); else mctx.lineTo(p.x, p.y);
+          });
+          mctx.closePath();
+          mctx.fill();
+        });
+      }
       return barcodeDetector.detect(canvas).then(function (codes) {
         return codes.map(function (c) {
           var corners = null;
@@ -610,15 +873,19 @@
           }
           return { data: c.rawValue, corners: corners };
         }).filter(function (hit) { return hit.corners; });
-      }).catch(function () { return decodeLocatedWithJsQr(canvas, tileK); });
+      }).catch(function () {
+        return decodeLocatedWithJsQr(canvas, tileK, knownRegions, mode);
+      });
     }
-    return Promise.resolve(decodeLocatedWithJsQr(canvas, tileK));
+    return Promise.resolve(decodeLocatedWithJsQr(canvas, tileK,
+      knownRegions, mode));
   }
 
-  function decodeLocatedWithJsQr(canvas, tileK) {
+  function decodeLocatedWithJsQr(canvas, tileK, knownRegions, mode) {
     var ctx = canvas.getContext("2d", { willReadFrequently: true });
     var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    return decodeCameraImageData(imageData, global.jsQR, tileK);
+    return decodeCameraImageData(imageData, global.jsQR, tileK,
+      knownRegions, mode);
   }
 
   // カメラ走査用 canvas（使い回す）。表示枠は正方形で object-fit: cover
@@ -734,7 +1001,9 @@
    * ちらつきを抑えるため、最後に見えてから OVERLAY_HOLD_MS は枠を残し、
    * それを過ぎたら消す。新しく記録した枠は NEW_HIGHLIGHT_MS の間
    * アンバーのままにして、その後は記録済みの緑になる。 */
-  var OVERLAY_HOLD_MS = 700;
+  // 集中走査では既知QRをマスクするフレームが挟まるため、枠の保持は
+  // 少し長めにする（無マスクの更新フレームで位置は追従する）。
+  var OVERLAY_HOLD_MS = 1400;
   var NEW_HIGHLIGHT_MS = 1200;
   var OVERLAY_COLORS = {
     "new": { line: "#f5b301", fill: "rgba(245, 179, 1, 0.14)", text: "#1a1400" },
@@ -744,6 +1013,63 @@
   var overlayHits = [];
   var overlayRaf = null;
   var cameraInvalidSeen = {};
+
+  /* 既知QRの位置（走査canvas座標）。未登録への集中走査で、
+   * 記録済み・対象外と分かったQRをマスクするために覚える。
+   * カメラが動くと位置は古くなるので、集中走査の合間に無マスクの
+   * 更新フレームを挟んで追従し、古いものは捨てる。 */
+  var cameraKnownRegions = [];
+  var KNOWN_REGION_MAX_AGE_MS = 4000;
+
+  function updateKnownRegions(hits, crop) {
+    var now = Date.now();
+    hits.forEach(function (hit) {
+      if (!hit.corners) return;
+      var center = cornersCenter(hit.corners);
+      var existing = null;
+      cameraKnownRegions.forEach(function (r) {
+        if (r.data !== hit.data) return;
+        var c = cornersCenter(r.corners);
+        if (Math.abs(c.x - center.x) < 60 && Math.abs(c.y - center.y) < 60) {
+          existing = r;
+        }
+      });
+      if (existing) {
+        existing.corners = hit.corners;
+        existing.lastSeen = now;
+        existing.target = crop.target;
+      } else {
+        cameraKnownRegions.push({
+          data: hit.data, corners: hit.corners,
+          lastSeen: now, target: crop.target
+        });
+      }
+    });
+    cameraKnownRegions = cameraKnownRegions.filter(function (r) {
+      return now - r.lastSeen <= KNOWN_REGION_MAX_AGE_MS;
+    }).slice(-160);
+  }
+
+  // 今マスクしてよい既知領域。一時リストから外されたIDは対象に戻すため
+  // マスクしない。走査canvasの大きさが変わっていたら座標を換算する。
+  function currentKnownRegions(crop) {
+    var now = Date.now();
+    return cameraKnownRegions.filter(function (r) {
+      if (now - r.lastSeen > KNOWN_REGION_MAX_AGE_MS) return false;
+      var id = typeof r.data === "string" ? r.data.trim() : "";
+      if (isValidId(id)) return tempIds.indexOf(id) !== -1;
+      return !!cameraInvalidSeen[r.data];
+    }).map(function (r) {
+      if (r.target === crop.target) return r;
+      var scale = crop.target / r.target;
+      return {
+        data: r.data,
+        corners: r.corners.map(function (p) {
+          return { x: p.x * scale, y: p.y * scale };
+        })
+      };
+    });
+  }
 
   // crop は drawCameraCanvas の戻り値（切り取り位置と縮小率）。
   function updateOverlay(hits, crop) {
@@ -867,6 +1193,7 @@
     if (overlayRaf) { global.cancelAnimationFrame(overlayRaf); overlayRaf = null; }
     overlayHits = [];
     cameraInvalidSeen = {};
+    cameraKnownRegions = [];
     if (stream) {
       stream.getTracks().forEach(function (t) { t.stop(); });
       stream = null;
@@ -888,6 +1215,22 @@
   var CAMERA_INTERVAL_MS = 50;
   var cameraFrame = 0;
 
+  /* 既知QRが3個以上写っているときは未登録への集中走査に切り替える。
+   * 4フレーム周期で [マスク走査, 候補クラスタ, マスク走査, 無マスク更新]。
+   * マスク走査は既知QRを白で消してから検出するので、残りの未登録が
+   * 検出器の候補から押し出されにくい。候補クラスタは既知を消した後に
+   * 残る黒い塊だけを切り取って読む。無マスク更新は既知の位置追従と、
+   * マスクで覆ってしまった未登録の救済のため。 */
+  var FOCUS_MIN_KNOWN = 3;
+  function planCameraFrame(frame, knownCount) {
+    var tileK = CAMERA_TILE_SCHEDULE[frame % CAMERA_TILE_SCHEDULE.length];
+    if (knownCount < FOCUS_MIN_KNOWN) return { tileK: tileK, mode: "normal" };
+    var phase = frame % 4;
+    if (phase === 1) return { tileK: tileK, mode: "candidate" };
+    if (phase === 3) return { tileK: tileK, mode: "normal" };
+    return { tileK: tileK, mode: "masked" };
+  }
+
   function cameraLoop() {
     var video = $("camera-video");
     if (!stream || video.readyState < 2 || decoding) {
@@ -896,11 +1239,14 @@
     }
     decoding = true;
     var crop = drawCameraCanvas(video);
-    var tileK = CAMERA_TILE_SCHEDULE[cameraFrame % CAMERA_TILE_SCHEDULE.length];
+    var knownRegions = currentKnownRegions(crop);
+    var plan = planCameraFrame(cameraFrame, knownRegions.length);
     cameraFrame++;
-    decodeCanvasLocated(crop.canvas, tileK).then(function (hits) {
+    decodeCanvasLocated(crop.canvas, plan.tileK, knownRegions, plan.mode)
+      .then(function (hits) {
       decoding = false;
       if (hits.length) {
+        updateKnownRegions(hits, crop);
         updateOverlay(hits, crop);
         markOverlayStates();
         // 新しく記録できるもの、または初めて見る対象外QRがあるときだけ
