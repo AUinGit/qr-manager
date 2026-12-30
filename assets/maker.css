@@ -35,7 +35,6 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   container-type: size;
   border-radius: var(--radius-tile);
   background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--border);
 }
 .sheet-slot {
   position: relative;
@@ -47,18 +46,18 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   inset: 0;
   background: #ffffff;
   border-radius: 6px;
-  box-shadow: 0 4px 28px rgba(0,0,0,0.22);
+  box-shadow: 0 2px 14px rgba(0,0,0,0.10);
   overflow: hidden;
 }
 .sheet svg { display: block; width: 100%; height: 100%; }
 .sheet.overlay { will-change: transform, opacity; }
 .selection-frame {
   position: absolute;
-  border: 2.5px solid var(--accent-bright);
+  border: 1.5px solid var(--accent-bright);
   border-radius: 8%;
   pointer-events: none;
   z-index: 5;
-  box-shadow: 0 0 0 1.5px rgba(120, 84, 0, 0.55);
+  box-shadow: 0 0 0 0.5px rgba(120, 84, 0, 0.35);
 }
 .cell-hit {
   position: absolute;
@@ -129,7 +128,7 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 
 /* 公式部品がない素の部品（ドロップ枠・貼り付け欄・色欄） */
 .drop-zone {
-  border: 1.5px dashed var(--border);
+  border: 1px dashed color-mix(in srgb, var(--border) 55%, transparent);
   border-radius: var(--radius-control);
   padding: 14px 10px;
   text-align: center;
@@ -146,7 +145,7 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 textarea.field { resize: none; height: 56px; overflow-y: auto; width: 100%; }
 input[type="color"] {
   width: 40px; height: 32px;
-  border: 1px solid var(--border);
+  border: none;
   border-radius: var(--radius-control);
   background: var(--surface-sunken);
   padding: 3px;
