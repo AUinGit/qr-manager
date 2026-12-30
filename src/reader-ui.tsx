@@ -124,7 +124,7 @@ function MirrorCheckbox({ id, label, dark }: { id: string; label: string; dark: 
 function Header() {
   return (
     <>
-      <GlassCard surface="hybrid" tint={0.38} tintAmount={0.25} className="flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-2 max-sm:px-3.5">
+      <GlassCard surface="hybrid" optics={{ dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }} className="border-transparent! dark:border-white/5! flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-2 max-sm:px-3.5">
         <span className="text-[17px] font-bold tracking-wide whitespace-nowrap">QR読取</span>
         <span className="text-xs opacity-60 whitespace-nowrap max-sm:hidden">プリントの所在と期限の管理</span>
       </GlassCard>
@@ -261,7 +261,7 @@ function App() {
       section.before(host)
       const r = createRoot(host)
       r.render(
-        <GlassCard surface="hybrid" tint={0.38} tintAmount={0.25} className="rounded-[18px]! p-0!">
+        <GlassCard surface="hybrid" optics={{ dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }} className="border-transparent! dark:border-white/5! rounded-[18px]! p-0!">
           <div ref={(el) => { if (el && section.parentElement !== el) el.appendChild(section) }} />
         </GlassCard>,
       )
