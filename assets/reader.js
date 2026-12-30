@@ -577,7 +577,65 @@
   function $(id) { return document.getElementById(id); }
   var statusEl = $("status");
 
-  function setStatus(message) { statusEl.textContent = message; }
+  /* カメラ読み取り中の凍結。
+   * 読み取り中は「カメラを停止」以外を動かせなくし、カメラ映像と
+   * 枠表示以外の描画（一覧の再描画、件数、状態表示）を止める。
+   * 記録自体は内部で続け、停止したときにまとめて反映する。
+   * 一覧の再描画はカード生成に加えてガラス部品の置換（Reactルートと
+   * canvasの生成）まで連鎖するため、読み取りのたびに走ると重い。 */
+  var scanningFrozen = false;
+  var pendingRender = false;
+  var pendingStatus = null;
+  var cameraSessionAdded = 0;
+  var cameraSessionInvalid = 0;
+  var frozenInertEls = [];
+
+  function setStatus(message) {
+    if (scanningFrozen) { pendingStatus = message; return; }
+    statusEl.textContent = message;
+  }
+
+  function enterScanningFreeze() {
+    scanningFrozen = true;
+    pendingRender = false;
+    pendingStatus = null;
+    cameraSessionAdded = 0;
+    cameraSessionInvalid = 0;
+    document.documentElement.classList.add("camera-scanning");
+    document.body.classList.add("camera-scanning");
+    // 停止ボタン以外を操作不能にする（見た目は変えない）。
+    frozenInertEls = [];
+    var targets = [$("header-root"), $("drop-zone"),
+      $("manual-root"), $("manual-form")];
+    // ガラス表示時はsectionがGlassCardの中へ移っているため子孫で探す
+    var panels = document.querySelectorAll(".reader-main section.panel");
+    for (var i = 1; i < panels.length; i++) targets.push(panels[i]);
+    targets.forEach(function (el) {
+      if (el && "inert" in el) { el.inert = true; frozenInertEls.push(el); }
+    });
+    var active = document.activeElement;
+    if (active && active !== document.body &&
+        !isCameraStopTarget(active) && active.blur) active.blur();
+  }
+
+  function exitScanningFreeze() {
+    if (!scanningFrozen) return;
+    scanningFrozen = false;
+    document.documentElement.classList.remove("camera-scanning");
+    document.body.classList.remove("camera-scanning");
+    frozenInertEls.forEach(function (el) { el.inert = false; });
+    frozenInertEls = [];
+    if (pendingRender) { pendingRender = false; render(); }
+    if (pendingStatus != null) {
+      statusEl.textContent = pendingStatus;
+      pendingStatus = null;
+    }
+  }
+
+  function isCameraStopTarget(el) {
+    return !!(el && el.closest &&
+      el.closest("#toggle-camera, .camera-stop-btn"));
+  }
 
   // 初期化の一部が失敗しても全体が止まらないよう分離する。
   // 失敗は状態表示に出し、カメラボタンなど他の操作は生き残る。
@@ -614,8 +672,13 @@
 
   function onToggleCamera() {
     if (stream) {
+      var added = cameraSessionAdded;
+      var invalid = cameraSessionInvalid;
       stopCamera();
-      setStatus("カメラを停止しました。");
+      var message = "カメラを停止しました。";
+      if (added) message += added + "件を一時リストに追加しました。";
+      if (invalid) message += "英数字でないQR" + invalid + "件は除外しました。";
+      setStatus(message);
       return;
     }
     if (cameraStarting) {
@@ -653,6 +716,7 @@
     }).then(function () {
       cameraStarting = false;
       setStatus("カメラで読み取り中。読み取れたQRコードに枠が付きます。");
+      enterScanningFreeze();
       cameraLoop();
       if (!overlayRaf) overlayRaf = global.requestAnimationFrame(overlayLoop);
     }).catch(function (err) {
@@ -667,6 +731,33 @@
     document.addEventListener("visibilitychange", function () {
       if (document.hidden && stream) stopCamera();
     });
+    // 読み取り中の凍結: 停止ボタン以外の操作・スクロール・貼り付けを
+    // 捕捉段階で止める（inertとCSSの保険）。
+    ["click", "submit", "input", "change", "paste", "drop", "dragover"]
+      .forEach(function (type) {
+        document.addEventListener(type, function (e) {
+          if (!scanningFrozen || isCameraStopTarget(e.target)) return;
+          e.preventDefault();
+          e.stopPropagation();
+        }, true);
+      });
+    document.addEventListener("keydown", function (e) {
+      if (!scanningFrozen) return;
+      if (isCameraStopTarget(e.target) &&
+          (e.key === "Enter" || e.key === " ")) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+    ["wheel", "touchmove"].forEach(function (type) {
+      document.addEventListener(type, function (e) {
+        if (!scanningFrozen || isCameraStopTarget(e.target)) return;
+        e.preventDefault();
+      }, { capture: true, passive: false });
+    });
+    document.addEventListener("focusin", function (e) {
+      if (scanningFrozen && !isCameraStopTarget(e.target) &&
+          e.target.blur) e.target.blur();
+    }, true);
   });
 
   function escapeHtml(s) {
@@ -759,6 +850,7 @@
   }
 
   function render() {
+    if (scanningFrozen) { pendingRender = true; return; }
     $("temp-count").textContent = tempIds.length + "件";
     $("temp-empty").hidden = tempIds.length > 0;
     $("temp-list").innerHTML = tempIds.map(function (id) { return itemCardHtml(id, "temp"); }).join("");
@@ -793,9 +885,13 @@
       else if (r === "duplicate") duplicate++;
       else invalid++;
     });
+    if (scanningFrozen) {
+      cameraSessionAdded += added;
+      cameraSessionInvalid += invalid;
+    }
     if (added > 0) {
       saveTemp();
-      render();
+      render(); // 読み取り中は停止時まで遅らせる
       if (navigator.vibrate) navigator.vibrate(40);
     }
     var parts = [];
@@ -1012,6 +1108,7 @@
   };
   var overlayHits = [];
   var overlayRaf = null;
+  var overlayDirty = true; // 枠に変化があったときだけ描き直す
   var cameraInvalidSeen = {};
 
   /* 既知QRの位置（走査canvas座標）。未登録への集中走査で、
@@ -1099,6 +1196,7 @@
     overlayHits = overlayHits.filter(function (o) {
       return now - o.lastSeen <= OVERLAY_HOLD_MS;
     });
+    overlayDirty = true;
   }
 
   // 記録の前後で枠の状態を決める。ingestIds の前に呼ぶと、
@@ -1106,6 +1204,7 @@
   function markOverlayStates() {
     var now = Date.now();
     overlayHits.forEach(function (o) {
+      var before = o.state;
       var id = typeof o.data === "string" ? o.data.trim() : "";
       if (!isValidId(id)) {
         o.state = "invalid";
@@ -1118,6 +1217,7 @@
         o.state = "known";
         o.newUntil = 0;
       }
+      if (o.state !== before) overlayDirty = true;
     });
   }
 
@@ -1129,15 +1229,33 @@
     var dpr = global.devicePixelRatio || 1;
     var displayW = frame.clientWidth;
     var displayH = frame.clientHeight;
-    if (canvas.width !== Math.round(displayW * dpr) ||
-        canvas.height !== Math.round(displayH * dpr)) {
+    var now = Date.now();
+    // 枠の失効と「新しく記録」→「記録済み」の切り替わりだけは
+    // 検出が無くても反映する。それ以外で変化が無ければ描き直さない
+    // （映像自体はvideo要素が更新し続ける）。
+    var beforeCount = overlayHits.length;
+    overlayHits = overlayHits.filter(function (o) {
+      return now - o.lastSeen <= OVERLAY_HOLD_MS;
+    });
+    if (overlayHits.length !== beforeCount) overlayDirty = true;
+    overlayHits.forEach(function (o) {
+      if (o.state === "new" && o.newUntil && now >= o.newUntil) {
+        o.state = "known";
+        o.newUntil = 0;
+        overlayDirty = true;
+      }
+    });
+    var sizeChanged = canvas.width !== Math.round(displayW * dpr) ||
+      canvas.height !== Math.round(displayH * dpr);
+    if (!overlayDirty && !sizeChanged) return;
+    overlayDirty = false;
+    if (sizeChanged) {
       canvas.width = Math.round(displayW * dpr);
       canvas.height = Math.round(displayH * dpr);
     }
     var ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, displayW, displayH);
-    var now = Date.now();
     overlayHits.forEach(function (o) {
       if (now - o.lastSeen > OVERLAY_HOLD_MS) return;
       var colors = OVERLAY_COLORS[o.state] || OVERLAY_COLORS.known;
@@ -1206,6 +1324,8 @@
     $("scan-legend").hidden = true;
     $("camera-placeholder").hidden = false;
     $("toggle-camera").textContent = "カメラを起動";
+    // 凍結を解き、読み取り中にためた一覧・状態表示をまとめて反映する。
+    exitScanningFreeze();
   }
 
   // jsQR経路の走査スケジュール。全体走査は毎フレーム行い（単体QRは

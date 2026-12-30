@@ -59,6 +59,8 @@ function MirrorInput({ id, label, placeholder, list, inputMode, maxLength, type 
   // reader.js側で値が変わったら写す（手入力の確定で空になる等）
   useEffect(() => {
     const timer = setInterval(() => {
+      // カメラ読み取り中は描画を凍結する（reader.jsのcamera-scanning）
+      if (document.body.classList.contains('camera-scanning')) return
       const el = $(id) as HTMLInputElement | null
       if (el && !focused.current && el.value !== value) setValue(el.value)
     }, 200)
@@ -99,6 +101,7 @@ function MirrorCheckbox({ id, label, dark }: { id: string; label: string; dark: 
   const [checked, setChecked] = useState(() => ($(id) as HTMLInputElement | null)?.checked ?? false)
   useEffect(() => {
     const timer = setInterval(() => {
+      if (document.body.classList.contains('camera-scanning')) return
       const el = $(id) as HTMLInputElement | null
       if (el && el.checked !== checked) setChecked(el.checked)
     }, 200)
@@ -141,7 +144,7 @@ function ScanActions() {
   return (
     <div className="flex flex-wrap gap-2.5">
       <GlassButton
-        size="lg" material="tinted" className="flex-1 bg-[#f5b301] font-bold text-[#1a1400]"
+        size="lg" material="tinted" className="camera-stop-btn flex-1 bg-[#f5b301] font-bold text-[#1a1400]"
         onClick={() => click('toggle-camera')}
       >
         {label || 'カメラを起動'}
@@ -174,6 +177,8 @@ function ManualRow() {
 function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
   const roots = new Map<HTMLElement, Root>()
   const enhance = () => {
+    // カメラ読み取り中はガラス置換も止める（停止後の一覧反映で走る）
+    if (document.body.classList.contains('camera-scanning')) return
     root.querySelectorAll<HTMLButtonElement>('button.btn:not([data-glass-done])').forEach((btn) => {
       btn.dataset.glassDone = '1'
       const host = document.createElement('span')
