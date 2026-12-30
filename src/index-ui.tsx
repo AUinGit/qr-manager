@@ -1,0 +1,46 @@
+// index-ui.tsx — index.html（作成／読取の選択）の見た目層。
+// 部品は公式Liquid Glass UI（src/components/liquid-glass/、改変なし）をそのまま使い、
+// カスタマイズはpropsとclassNameのみ。
+import { createRoot } from 'react-dom/client'
+
+import { GlassCard } from './components/liquid-glass/glass-card'
+import { GlassStyles } from './components/liquid-glass/glass-layer'
+
+function Choice({ href, icon, name, desc }: { href: string; icon: string; name: string; desc: string }) {
+  return (
+    <GlassCard surface="hybrid" className="rounded-[18px]! p-0!">
+      <a href={href} className="flex flex-col gap-2 px-6 py-7">
+        <span aria-hidden="true" className="text-[30px] leading-none">{icon}</span>
+        <span className="text-lg font-bold">{name}</span>
+        <span className="text-[13px] leading-relaxed opacity-60">{desc}</span>
+      </a>
+    </GlassCard>
+  )
+}
+
+function App() {
+  return (
+    <>
+      <GlassStyles />
+      <main className="center-wrap">
+        <GlassCard surface="hybrid" className="rounded-full! px-7 py-2.5">
+          <h1 className="m-0 text-[28px] tracking-wide">QR管理</h1>
+        </GlassCard>
+        <p className="lead">学習プリント用QRコードシールの作成と読み取り</p>
+        <nav className="choice-grid">
+          <Choice
+            href="maker.html" icon="▦" name="作成"
+            desc="エーワン31555（20×20mm・70面）の配置でQRコードラベルを作り、PDF・PNG・JPEG書き出しとプリントができます。"
+          />
+          <Choice
+            href="reader.html" icon="◎" name="読取"
+            desc="カメラや画像からQRコードを読み取り、プリントの所在・期限・名称を管理します。"
+          />
+        </nav>
+      </main>
+    </>
+  )
+}
+
+const rootEl = document.getElementById('index-ui-root')
+if (rootEl) createRoot(rootEl).render(<App />)

@@ -2,4 +2,6 @@
    ビルドで assets/glass.css になる（src/build.mjs）。 */
 @import "tailwindcss";
 @source "./maker-ui.tsx";
+@source "./reader-ui.tsx";
+@source "./index-ui.tsx";
 @source "./components/liquid-glass";

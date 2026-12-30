@@ -163,7 +163,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
         <div className="flex items-center gap-2">
           <div ref={seqWrap} className="min-w-0 flex-1">
           <GlassInput
-            size="sm" tint={0.42}
+            size="sm"
             className="w-full"
             placeholder="左上から順に追加（Enterで確定）"
             value={seq}
@@ -186,7 +186,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
           <FieldLabel>{snap.cellLabel || '選択中のマス'}</FieldLabel>
           <div ref={cellWrap}>
           <GlassInput
-            size="sm" tint={0.42}
+            size="sm"
             className="w-full"
             placeholder="シートのマスを選んで編集"
             value={cell}
@@ -212,7 +212,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
         <div id="drop-zone-slot" />
         <div id="paste-slot" />
         <div className="flex flex-wrap items-center gap-2">
-          <GlassTabs surface="liquid"
+          <GlassTabs surface="hybrid"
             aria-label="取り込み方"
             size="sm"
             className="min-w-0 flex-1 basis-40"
@@ -223,7 +223,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
             }}
             options={[{ value: 'append', label: '追加' }, { value: 'replace', label: '置き換え' }]}
           />
-          <GlassButton size="sm" tint={0.38} className="max-sm:min-h-10 max-sm:flex-1" onClick={() => click('paste-import')}>貼り付けを取り込む</GlassButton>
+          <GlassButton size="sm" className="max-sm:min-h-10 max-sm:flex-1" onClick={() => click('paste-import')}>貼り付けを取り込む</GlassButton>
         </div>
         <Switch
           size="sm" theme={theme} color={AMBER} labelSide="left"
@@ -249,7 +249,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
         </div>
         <div className="flex flex-col gap-1.5">
           <Label>誤り訂正レベル</Label>
-          <GlassTabs surface="liquid"
+          <GlassTabs surface="hybrid"
             aria-label="誤り訂正レベル"
             size="sm"
             highlightClassName="bg-[#f5b301] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
@@ -262,7 +262,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
           <p className="note">誤り訂正OFFはQRコードの仕様上できません。Lが最小です。</p>
         </div>
         <div className="flex flex-col gap-1.5">
-          <GlassSelect surface="liquid"
+          <GlassSelect surface="hybrid"
             label="シンボルサイズ（型番）"
             className="w-full"
             value={snap.version}
@@ -276,7 +276,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
 
       <Section value="order" title="順序と表示">
         <div className="flex flex-col gap-1.5">
-          <GlassSelect surface="liquid"
+          <GlassSelect surface="hybrid"
             label="埋める向き"
             className="w-full"
             value={snap.direction}
@@ -330,16 +330,16 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
 function Header({ snap }: { snap: Snap }) {
   return (
     <>
-      <GlassCard surface="liquid" tint={0.38} className="header-card flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-0 max-sm:px-3.5">
+      <GlassCard surface="hybrid" className="header-card flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-0 max-sm:px-3.5">
         <span className="text-[17px] font-bold tracking-wide whitespace-nowrap max-sm:text-[15px]">QRラベル作成</span>
         <span className="header-subtitle text-xs opacity-60 whitespace-nowrap max-sm:hidden">エーワン31555・20×20mm・70面</span>
       </GlassCard>
       <span className="flex-1" />
-      <GlassCard surface="liquid" tint={0.38} className="header-card flex items-center gap-3 rounded-full! px-5 py-2 text-[13px] max-sm:gap-0 max-sm:px-3">
+      <GlassCard surface="hybrid" className="header-card flex items-center gap-3 rounded-full! px-5 py-2 text-[13px] max-sm:gap-0 max-sm:px-3">
         <span className="tabular-nums opacity-70 whitespace-nowrap">{snap.count}</span>
         <span className="header-save text-xs opacity-60 whitespace-nowrap max-sm:hidden">{snap.save}</span>
       </GlassCard>
-      <GlassCard surface="liquid" tint={0.38} className="header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-3">
+      <GlassCard surface="hybrid" className="header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-3">
         <a className="font-semibold whitespace-nowrap opacity-70 hover:opacity-100" href="index.html">← 選択へ戻る</a>
       </GlassCard>
     </>
@@ -351,17 +351,17 @@ function BottomBar({ snap }: { snap: Snap }) {
   return (
     <div className="bottom-bar-wrap flex max-w-full flex-col items-center gap-1.5">
       <div className="bottom-groups flex max-w-full flex-wrap items-center justify-center gap-2 max-sm:gap-1.5" role="group" aria-label="ページと書き出し">
-        <GlassButtonGroup size="md" material="clear" tint={0.34} className="max-sm:p-0!" aria-label="ページ">
+        <GlassButtonGroup size="md" material="clear" className="max-sm:p-0!" aria-label="ページ">
           <GlassButtonGroupItem aria-label="前のページ" disabled={snap.prevDis} onClick={() => click('prev-page')}>←</GlassButtonGroupItem>
           <GlassButtonGroupText className="min-w-[64px] justify-center tabular-nums">{snap.page}</GlassButtonGroupText>
           <GlassButtonGroupItem aria-label="次のページ" disabled={snap.nextDis} onClick={() => click('next-page')}>→</GlassButtonGroupItem>
         </GlassButtonGroup>
-        <GlassButtonGroup size="md" material="clear" tint={0.34} className="max-sm:p-0!" aria-label="編集">
+        <GlassButtonGroup size="md" material="clear" className="max-sm:p-0!" aria-label="編集">
           <GlassButtonGroupItem disabled={snap.undoDis} onClick={() => click('undo-btn')}>取り消し</GlassButtonGroupItem>
           <GlassButtonGroupItem disabled={snap.redoDis} onClick={() => click('redo-btn')}>やり直し</GlassButtonGroupItem>
           <GlassButtonGroupItem className="text-[#c0392b] dark:text-[#ff7a6b]" onClick={() => click('delete-btn')}>削除</GlassButtonGroupItem>
         </GlassButtonGroup>
-        <GlassButtonGroup size="md" material="clear" tint={0.34} className="max-sm:p-0!" aria-label="書き出し">
+        <GlassButtonGroup size="md" material="clear" className="max-sm:p-0!" aria-label="書き出し">
           <GlassButtonGroupItem onClick={() => click('export-pdf')}>PDF</GlassButtonGroupItem>
           <GlassButtonGroupItem onClick={() => click('export-png')}>PNG</GlassButtonGroupItem>
           <GlassButtonGroupItem onClick={() => click('export-jpeg')}>JPEG</GlassButtonGroupItem>

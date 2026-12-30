@@ -1,0 +1,320 @@
+// reader-ui.tsx — reader.html の見た目層。
+// 部品は公式Liquid Glass UI（src/components/liquid-glass/、改変なし）をそのまま使い、
+// カスタマイズはpropsとclassNameのみ。機能ロジックは既存assets/reader.jsが持ち、
+// ここは素の要素（reader.jsが結線済み）への橋渡しと、動的に描かれる一覧の
+// ボタン・入力欄のガラス化だけを行う。公式部品がない要素（カメラ映像、
+// ドロップ枠、凡例、バッジ、一覧カードの面）は素のCSSのまま。
+import { useEffect, useRef, useState } from 'react'
+import { createPortal, createRoot, type Root } from 'react-dom/client'
+import { Field, FieldLabel } from '@ui-sdk/react/field'
+
+import { GlassButton } from './components/liquid-glass/glass-button'
+import { GlassCard } from './components/liquid-glass/glass-card'
+import { GlassInput } from './components/liquid-glass/glass-input'
+import { GlassStyles } from './components/liquid-glass/glass-layer'
+import { Checkbox } from './components/liquid-glass/controls/Checkbox'
+
+const AMBER = '#f5b301'
+const $ = (id: string) => document.getElementById(id) as HTMLElement | null
+const click = (id: string) => ($(id) as HTMLButtonElement | null)?.click()
+
+function useDark(): boolean {
+  const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: dark)')
+    const on = () => setDark(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return dark
+}
+
+/** 素の要素の文字を追う（カメラボタンの起動／停止など）。 */
+function useText(id: string): string {
+  const [text, setText] = useState(() => $(id)?.textContent ?? '')
+  useEffect(() => {
+    const el = $(id)
+    if (!el) return
+    const mo = new MutationObserver(() => setText(el.textContent ?? ''))
+    mo.observe(el, { childList: true, characterData: true, subtree: true })
+    return () => mo.disconnect()
+  }, [id])
+  return text
+}
+
+function Portal({ id, children }: { id: string; children: React.ReactNode }) {
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useEffect(() => { setHost($(id)) }, [id])
+  return host ? createPortal(children, host) : null
+}
+
+/** 素の入力欄へ写すガラス入力欄。値は素の欄が正本。 */
+function MirrorInput({ id, label, placeholder, list, inputMode, maxLength, type }: {
+  id: string; label?: string; placeholder?: string; list?: string
+  inputMode?: 'numeric' | 'text' | 'search'; maxLength?: number; type?: string
+}) {
+  const [value, setValue] = useState(() => ($(id) as HTMLInputElement | null)?.value ?? '')
+  const focused = useRef(false)
+  // reader.js側で値が変わったら写す（手入力の確定で空になる等）
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const el = $(id) as HTMLInputElement | null
+      if (el && !focused.current && el.value !== value) setValue(el.value)
+    }, 200)
+    return () => clearInterval(timer)
+  }, [id, value])
+  const input = (
+    <GlassInput
+      size="md"
+      className="w-full"
+      placeholder={placeholder}
+      list={list}
+      inputMode={inputMode}
+      maxLength={maxLength}
+      type={type}
+      value={value}
+      clearable={false}
+      onFocus={() => { focused.current = true }}
+      onBlur={() => { focused.current = false }}
+      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+        setValue(e.target.value)
+        const el = $(id) as HTMLInputElement | null
+        if (el) {
+          el.value = e.target.value
+          el.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+      }}
+    />
+  )
+  return label ? (
+    <Field>
+      <FieldLabel>{label}</FieldLabel>
+      {input}
+    </Field>
+  ) : input
+}
+
+function MirrorCheckbox({ id, label, dark }: { id: string; label: string; dark: boolean }) {
+  const [checked, setChecked] = useState(() => ($(id) as HTMLInputElement | null)?.checked ?? false)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const el = $(id) as HTMLInputElement | null
+      if (el && el.checked !== checked) setChecked(el.checked)
+    }, 200)
+    return () => clearInterval(timer)
+  }, [id, checked])
+  return (
+    <Checkbox
+      size="md" theme={dark ? 'dark' : 'light'} color={AMBER}
+      label={label}
+      checked={checked}
+      onChange={(next: boolean) => {
+        setChecked(next)
+        const el = $(id) as HTMLInputElement | null
+        if (el) {
+          el.checked = next
+          el.dispatchEvent(new Event('change', { bubbles: true }))
+        }
+      }}
+    />
+  )
+}
+
+function Header() {
+  return (
+    <>
+      <GlassCard surface="hybrid" className="flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-2 max-sm:px-3.5">
+        <span className="text-[17px] font-bold tracking-wide whitespace-nowrap">QR読取</span>
+        <span className="text-xs opacity-60 whitespace-nowrap max-sm:hidden">プリントの所在と期限の管理</span>
+      </GlassCard>
+      <span className="flex-1" />
+      <GlassButton asChild size="md" className="max-sm:px-3.5">
+        <a href="index.html" className="font-semibold whitespace-nowrap">← 選択へ戻る</a>
+      </GlassButton>
+    </>
+  )
+}
+
+function ScanActions() {
+  const label = useText('toggle-camera')
+  return (
+    <div className="flex flex-wrap gap-2.5">
+      <GlassButton
+        size="lg" material="tinted" className="flex-1 bg-[#f5b301] font-bold text-[#1a1400]"
+        onClick={() => click('toggle-camera')}
+      >
+        {label || 'カメラを起動'}
+      </GlassButton>
+      <GlassButton size="lg" className="flex-1" onClick={() => click('pick-images')}>
+        画像から読み取る
+      </GlassButton>
+    </div>
+  )
+}
+
+function ManualRow() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <div className="min-w-0 flex-1">
+        <MirrorInput id="manual-id" placeholder="IDを手入力（英数字）" />
+      </div>
+      <GlassButton
+        size="md"
+        onClick={() => ($('manual-form') as HTMLFormElement | null)?.requestSubmit()}
+      >
+        追加
+      </GlassButton>
+    </div>
+  )
+}
+
+/** 一覧（動的描画）のボタン・入力欄をガラス部品に置き換える。
+    素の要素は隠して残し、クリックと値はそちらへ流す。 */
+function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
+  const roots = new Map<HTMLElement, Root>()
+  const enhance = () => {
+    root.querySelectorAll<HTMLButtonElement>('button.btn:not([data-glass-done])').forEach((btn) => {
+      btn.dataset.glassDone = '1'
+      const host = document.createElement('span')
+      host.className = 'glass-host-inline'
+      btn.after(host)
+      btn.style.display = 'none'
+      const primary = btn.classList.contains('primary')
+      const danger = btn.classList.contains('danger')
+      const r = createRoot(host)
+      roots.set(host, r)
+      r.render(
+        <GlassButton
+          size="sm"
+          material={primary ? 'tinted' : 'clear'}
+          className={
+            primary ? 'bg-[#f5b301] font-bold text-[#1a1400]'
+            : danger ? 'text-[#c0392b] dark:text-[#ff7a6b]'
+            : ''
+          }
+          onClick={() => btn.click()}
+        >
+          {btn.textContent ?? ''}
+        </GlassButton>,
+      )
+    })
+    root.querySelectorAll<HTMLInputElement>('input.field:not([data-glass-done])').forEach((input) => {
+      input.dataset.glassDone = '1'
+      const host = document.createElement('span')
+      host.className = 'glass-host-block'
+      input.after(host)
+      input.style.display = 'none'
+      const r = createRoot(host)
+      roots.set(host, r)
+      r.render(<DynamicInput input={input} />)
+    })
+    // 消えた置き場所のReactルートを片付ける
+    roots.forEach((r, host) => {
+      if (!host.isConnected) {
+        r.unmount()
+        roots.delete(host)
+      }
+    })
+  }
+  enhance()
+  const mo = new MutationObserver(enhance)
+  mo.observe(root, { childList: true, subtree: true })
+  return () => {
+    mo.disconnect()
+    roots.forEach((r) => r.unmount())
+    roots.clear()
+  }
+}
+
+function DynamicInput({ input }: { input: HTMLInputElement }) {
+  const [value, setValue] = useState(input.value)
+  return (
+    <GlassInput
+      size="md"
+      className="w-full"
+      placeholder={input.placeholder || undefined}
+      list={input.getAttribute('list') ?? undefined}
+      inputMode={(input.getAttribute('inputmode') as 'numeric' | null) ?? undefined}
+      maxLength={input.maxLength > 0 ? input.maxLength : undefined}
+      value={value}
+      clearable={false}
+      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+        setValue(e.target.value)
+        input.value = e.target.value
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      }}
+    />
+  )
+}
+
+function App() {
+  const dark = useDark()
+  useEffect(() => {
+    document.body.classList.add('glass-on')
+    // パネル（section）を公式GlassCardの中へ移す。中の結線はそのまま生きる。
+    document.querySelectorAll<HTMLElement>('.reader-main > section.panel').forEach((section) => {
+      if (section.dataset.glassWrapped) return
+      section.dataset.glassWrapped = '1'
+      const host = document.createElement('div')
+      host.className = 'glass-panel-host'
+      section.before(host)
+      const r = createRoot(host)
+      r.render(
+        <GlassCard surface="hybrid" className="rounded-[18px]! p-0!">
+          <div ref={(el) => { if (el && section.parentElement !== el) el.appendChild(section) }} />
+        </GlassCard>,
+      )
+    })
+    const cleanups: (() => void)[] = []
+    for (const id of ['temp-list', 'all-list']) {
+      const el = $(id)
+      if (el) cleanups.push(enhanceDynamic(el, dark))
+    }
+    return () => cleanups.forEach((fn) => fn())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <>
+      <GlassStyles />
+      <Portal id="header-root"><Header /></Portal>
+      <Portal id="scan-actions-root"><ScanActions /></Portal>
+      <Portal id="manual-root"><ManualRow /></Portal>
+      <Portal id="reset-root">
+        <GlassButton size="sm" className="text-[#c0392b] dark:text-[#ff7a6b]" onClick={() => click('reset-temp')}>
+          リセット
+        </GlassButton>
+      </Portal>
+      <Portal id="bulk-location-root"><MirrorInput id="bulk-location" label="所在" placeholder="例：家・机" list="location-list" /></Portal>
+      <Portal id="bulk-deadline-root"><MirrorInput id="bulk-deadline" label="期限（yyyymmdd）" placeholder="例：20260115" inputMode="numeric" maxLength={8} /></Portal>
+      <Portal id="bulk-name-root"><MirrorInput id="bulk-name" label="名称" placeholder="教材名" /></Portal>
+      <Portal id="bulk-subject-root"><MirrorInput id="bulk-subject" label="教科" placeholder="例：数学" list="subject-list" /></Portal>
+      <Portal id="bulk-note-root"><MirrorInput id="bulk-note" label="注釈" placeholder="自由なメモ" /></Portal>
+      <Portal id="bulk-checks-root">
+        <div className="flex flex-col gap-2">
+          <MirrorCheckbox id="bulk-clear-deadline" label="期限を消す（全件）" dark={dark} />
+          <MirrorCheckbox id="bulk-reset-after" label="適用後に一時リストを空にする" dark={dark} />
+        </div>
+      </Portal>
+      <Portal id="bulk-submit-root">
+        <GlassButton
+          size="lg" material="tinted" className="w-full bg-[#f5b301] font-bold text-[#1a1400]"
+          onClick={() => ($('bulk-form') as HTMLFormElement | null)?.requestSubmit()}
+        >
+          一時リストの全件に適用
+        </GlassButton>
+      </Portal>
+      <Portal id="search-root">
+        <MirrorInput id="search" placeholder="名称・ID・所在・教科で検索" type="search" />
+      </Portal>
+      <Portal id="data-actions-root">
+        <div className="flex flex-wrap gap-2.5">
+          <GlassButton size="md" className="flex-1" onClick={() => click('export-json')}>JSONに書き出す</GlassButton>
+          <GlassButton size="md" className="flex-1" onClick={() => click('pick-json')}>JSONを読み込む</GlassButton>
+        </div>
+      </Portal>
+    </>
+  )
+}
+
+const rootEl = $('reader-ui-root')
+if (rootEl) createRoot(rootEl).render(<App />)

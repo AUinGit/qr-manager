@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QR管理</title>
-<link rel="stylesheet" href="assets/common.css?v=20261231a">
+<link rel="stylesheet" href="assets/common.css?v=20261231g">
+<link rel="stylesheet" href="assets/glass.css?v=20261231g">
 </head>
 <body>
-<main class="center-wrap">
+<div id="index-ui-root"></div>
+<main class="center-wrap" id="index-plain">
   <h1>QR管理</h1>
   <p class="lead">学習プリント用QRコードシールの作成と読み取り</p>
   <nav class="choice-grid">
@@ -23,5 +25,7 @@
     </a>
   </nav>
 </main>
+<script src="assets/index-ui.js?v=20261231g"></script>
+<script>if(document.getElementById("index-ui-root").children.length)document.getElementById("index-plain").style.display="none";</script>
 </body>
 </html>

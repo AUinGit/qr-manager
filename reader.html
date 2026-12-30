@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QR読取 — QR管理</title>
-<link rel="stylesheet" href="assets/common.css?v=20261231a">
-<link rel="stylesheet" href="assets/reader.css?v=20261231c">
+<link rel="stylesheet" href="assets/common.css?v=20261231g">
+<link rel="stylesheet" href="assets/glass.css?v=20261231g">
+<link rel="stylesheet" href="assets/reader.css?v=20261231g">
 </head>
 <body>
-<header class="app-header">
-  <span class="title">QR読取</span>
-  <span class="subtitle">プリントの所在と期限の管理</span>
+<header class="app-header" id="header-root">
+  <span class="title plain-only">QR読取</span>
+  <span class="subtitle plain-only">プリントの所在と期限の管理</span>
   <span class="spacer"></span>
-  <a class="back-link" href="index.html">← 選択へ戻る</a>
+  <a class="back-link plain-only" href="index.html">← 選択へ戻る</a>
 </header>
 
 <main class="reader-main">
@@ -37,7 +38,8 @@
       <span class="legend-item"><span class="legend-swatch is-invalid"></span>対象外（英数字でない）</span>
     </p>
 
-    <div class="reader-actions">
+    <div id="scan-actions-root"></div>
+    <div class="reader-actions plain-only">
       <button class="btn primary" id="toggle-camera" type="button">カメラを起動</button>
       <button class="btn" id="pick-images" type="button">画像から読み取る</button>
       <input type="file" id="image-input" accept="image/*" multiple hidden>
@@ -48,7 +50,8 @@
       画像をここにドロップ（複数可）／クリックして選択
     </div>
 
-    <form class="manual-row" id="manual-form">
+    <div id="manual-root"></div>
+    <form class="manual-row plain-only" id="manual-form">
       <input class="field" id="manual-id" type="text" inputmode="text"
              autocomplete="off" autocapitalize="off" spellcheck="false"
              placeholder="IDを手入力（英数字）" aria-label="IDを手入力">
@@ -62,7 +65,8 @@
   <section class="panel" aria-labelledby="temp-heading">
     <div class="panel-head">
       <h2 id="temp-heading">読み取ったもの <span class="count" id="temp-count">0件</span></h2>
-      <button class="btn danger" id="reset-temp" type="button">リセット</button>
+      <span id="reset-root"></span>
+      <button class="btn danger plain-only" id="reset-temp" type="button">リセット</button>
     </div>
     <p class="note">読み取ったIDはここに一時的にたまります。内容を確認してから、下の一括変更や各項目の編集で登録・変更してください。同じIDは重複して入りません。</p>
 
@@ -73,33 +77,40 @@
       <h3>一括変更</h3>
       <p class="note">入力した項目だけを、一時リストの全件に適用します。空欄の項目は変更しません。未登録のIDはこの適用で登録されます。</p>
       <div class="form-grid">
-        <label>所在
-          <input class="field" id="bulk-location" type="text" list="location-list"
+        <div id="bulk-location-root"></div>
+        <label class="plain-only">所在
+          <input class="field plain-only" id="bulk-location" type="text" list="location-list"
                  placeholder="例：家・机" autocomplete="off">
         </label>
-        <label>期限（yyyymmdd）
-          <input class="field" id="bulk-deadline" type="text" inputmode="numeric"
+        <div id="bulk-deadline-root"></div>
+        <label class="plain-only">期限（yyyymmdd）
+          <input class="field plain-only" id="bulk-deadline" type="text" inputmode="numeric"
                  maxlength="8" placeholder="例：20260115" autocomplete="off">
         </label>
-        <label>名称
-          <input class="field" id="bulk-name" type="text" placeholder="教材名" autocomplete="off">
+        <div id="bulk-name-root"></div>
+        <label class="plain-only">名称
+          <input class="field plain-only" id="bulk-name" type="text" placeholder="教材名" autocomplete="off">
         </label>
-        <label>教科
-          <input class="field" id="bulk-subject" type="text" list="subject-list"
+        <div id="bulk-subject-root"></div>
+        <label class="plain-only">教科
+          <input class="field plain-only" id="bulk-subject" type="text" list="subject-list"
                  placeholder="例：数学" autocomplete="off">
         </label>
-        <label class="wide">注釈
-          <input class="field" id="bulk-note" type="text" placeholder="自由なメモ" autocomplete="off">
+        <div id="bulk-note-root" class="wide"></div>
+        <label class="wide plain-only">注釈
+          <input class="field plain-only" id="bulk-note" type="text" placeholder="自由なメモ" autocomplete="off">
         </label>
       </div>
-      <label class="check-row">
+      <div id="bulk-checks-root"></div>
+      <label class="check-row plain-only">
         <input type="checkbox" id="bulk-clear-deadline"> 期限を消す（全件）
       </label>
-      <label class="check-row">
+      <label class="check-row plain-only">
         <input type="checkbox" id="bulk-reset-after" checked> 適用後に一時リストを空にする
       </label>
       <p class="form-error" id="bulk-error" role="alert"></p>
-      <button class="btn primary wide-btn" type="submit">一時リストの全件に適用</button>
+      <div id="bulk-submit-root"></div>
+      <button class="btn primary wide-btn plain-only" type="submit">一時リストの全件に適用</button>
     </form>
   </section>
 
@@ -108,13 +119,15 @@
     <div class="panel-head">
       <h2 id="all-heading">登録済み <span class="count" id="all-count">0件</span></h2>
     </div>
-    <input class="field" id="search" type="search" placeholder="名称・ID・所在・教科で検索" aria-label="登録済みを検索">
+    <div id="search-root"></div>
+    <input class="field plain-only" id="search" type="search" placeholder="名称・ID・所在・教科で検索" aria-label="登録済みを検索">
     <div id="all-list" class="item-list"></div>
     <p class="empty-note" id="all-empty">登録はまだありません。</p>
 
     <h3>データの保存と読み込み</h3>
     <p class="note">情報はこのブラウザ内に自動保存されます。JSONファイルに書き出して保管したり、別の端末で読み込んだりできます。読み込みは同じIDを上書きして取り込みます。</p>
-    <div class="reader-actions">
+    <div id="data-actions-root"></div>
+    <div class="reader-actions plain-only">
       <button class="btn" id="export-json" type="button">JSONに書き出す</button>
       <button class="btn" id="pick-json" type="button">JSONを読み込む</button>
       <input type="file" id="json-input" accept=".json,application/json" hidden>
@@ -165,8 +178,10 @@
   }, 5000);
 })();
 </script>
-<script src="assets/common.js?v=20261231a"></script>
-<script src="assets/jsqr.min.js?v=20261231a"></script>
-<script src="assets/reader.js?v=20261231d"></script>
+<script src="assets/common.js?v=20261231g"></script>
+<script src="assets/jsqr.min.js?v=20261231g"></script>
+<script src="assets/reader.js?v=20261231g"></script>
+<div id="reader-ui-root"></div>
+<script src="assets/reader-ui.js?v=20261231g"></script>
 </body>
 </html>
