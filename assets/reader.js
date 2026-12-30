@@ -148,7 +148,9 @@
   // 中心が近いものを同一とみなして1件にまとめる（同じIDが離れた場所に
   // 複数写っていれば、それぞれ別の枠として残る）。
   // 戻り値: [{data, corners: [{x,y}×4]}]（corners は左上→右上→右下→左下）
-  function decodeImageDataLocated(imageData, jsQRfn, maxK, minK, inversionAttempts) {
+  // scanMode: "wholeOnly" なら全体走査だけ（カメラの高速フレーム用。
+  // 1個だけ写っている通常の読み取りはこれで足り、タイル走査を省ける）。
+  function decodeImageDataLocated(imageData, jsQRfn, maxK, minK, inversionAttempts, scanMode) {
     if (typeof jsQRfn !== "function") return [];
     var found = [];
     function tryRegion(x, y, w, h) {
@@ -174,6 +176,7 @@
       if (!duplicate) found.push({ data: code.data, corners: corners });
     }
     tryRegion(0, 0, imageData.width, imageData.height);
+    if (scanMode === "wholeOnly") return found;
     var minDim = Math.min(imageData.width, imageData.height);
     var limit = maxK == null ? 6 : maxK;
     var startK = minK == null ? 1 : minK;
@@ -223,6 +226,19 @@
     return found;
   }
 
+  // カメラ用デコード。tileK が 0 なら全体走査だけ（高速フレーム）、
+  // 2〜4 なら全体＋その分割のタイル走査。タイルはQRがちょうど収まる
+  // 大きさでないと読めないため、呼び出し側がフレームごとに分割数を
+  // 回すことで、単体QRは毎フレーム速く、複数QRも大きさに応じて
+  // 拾える。ラベルは白地に黒なので反転試行は省く。
+  function decodeCameraImageData(imageData, jsQRfn, tileK) {
+    if (!tileK) {
+      return decodeImageDataLocated(imageData, jsQRfn, 2, 2, "dontInvert",
+        "wholeOnly");
+    }
+    return decodeImageDataLocated(imageData, jsQRfn, tileK, tileK, "dontInvert");
+  }
+
   // object-fit: cover で srcW×srcH の映像を dstW×dstH の枠に表示するときの
   // 換算。映像は枠を覆うまで拡大され、はみ出した分は中央基準で切り取られる。
   // 戻り値 {scale, offsetX, offsetY} で、表示座標 = 映像座標 × scale + offset。
@@ -263,6 +279,7 @@
     importData: importData,
     decodeImageData: decodeImageData,
     decodeImageDataLocated: decodeImageDataLocated,
+    decodeCameraImageData: decodeCameraImageData,
     coverTransform: coverTransform,
     mapPointCover: mapPointCover,
     EDITABLE_FIELDS: EDITABLE_FIELDS
@@ -375,7 +392,10 @@
     cameraStarting = true;
     setStatus("カメラを起動中…許可を求められたら許可してください。");
     navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" } },
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1280 }, height: { ideal: 720 }
+      },
       audio: false
     }).then(function (s) {
       stream = s;
@@ -578,8 +598,9 @@
   }
 
   // canvas から全QRを位置付きで取り出す（カメラの枠表示用）。
-  // corners は canvas のピクセル座標。
-  function decodeCanvasLocated(canvas, maxK, minK) {
+  // corners は canvas のピクセル座標。tileK は jsQR 経路のタイル分割数
+  // （0=全体のみ。BarcodeDetector は1回で複数読めるので常に全走査）。
+  function decodeCanvasLocated(canvas, tileK) {
     if (barcodeDetector) {
       return barcodeDetector.detect(canvas).then(function (codes) {
         return codes.map(function (c) {
@@ -595,16 +616,40 @@
           }
           return { data: c.rawValue, corners: corners };
         }).filter(function (hit) { return hit.corners; });
-      }).catch(function () { return decodeLocatedWithJsQr(canvas, maxK, minK); });
+      }).catch(function () { return decodeLocatedWithJsQr(canvas, tileK); });
     }
-    return Promise.resolve(decodeLocatedWithJsQr(canvas, maxK, minK));
+    return Promise.resolve(decodeLocatedWithJsQr(canvas, tileK));
   }
 
-  function decodeLocatedWithJsQr(canvas, maxK, minK) {
+  function decodeLocatedWithJsQr(canvas, tileK) {
     var ctx = canvas.getContext("2d", { willReadFrequently: true });
     var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    // カメラ映像のラベルは白地に黒なので、反転試行は省いて速くする
-    return decodeImageDataLocated(imageData, global.jsQR, maxK, minK, "dontInvert");
+    return decodeCameraImageData(imageData, global.jsQR, tileK);
+  }
+
+  // カメラ走査用 canvas（使い回す）。表示枠は正方形で object-fit: cover
+  // のため、映像の中央の正方形しか見えていない。見えている範囲だけを
+  // 切り取って縮小する（jsQR 経路は512px、BarcodeDetector 経路は
+  // ネイティブ処理で速いので、小さいQRも拾えるよう768px）。
+  // 戻り値の crop は canvas 座標→映像座標の換算用。
+  var cameraCanvas = null;
+  function drawCameraCanvas(video) {
+    var vw = video.videoWidth, vh = video.videoHeight;
+    var side = Math.min(vw, vh);
+    var cropX = Math.floor((vw - side) / 2);
+    var cropY = Math.floor((vh - side) / 2);
+    var target = Math.min(side, barcodeDetector ? 768 : 512);
+    if (!cameraCanvas) cameraCanvas = document.createElement("canvas");
+    if (cameraCanvas.width !== target || cameraCanvas.height !== target) {
+      cameraCanvas.width = target;
+      cameraCanvas.height = target;
+    }
+    var ctx = cameraCanvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(video, cropX, cropY, side, side, 0, 0, target, target);
+    return {
+      canvas: cameraCanvas,
+      cropX: cropX, cropY: cropY, side: side, target: target
+    };
   }
 
   function drawToCanvas(source, srcW, srcH, maxDim) {
@@ -706,13 +751,13 @@
   var overlayRaf = null;
   var cameraInvalidSeen = {};
 
-  function updateOverlay(hits, canvasW, canvasH, videoW, videoH) {
+  // crop は drawCameraCanvas の戻り値（切り取り位置と縮小率）。
+  function updateOverlay(hits, crop) {
     var now = Date.now();
-    var scaleX = videoW / canvasW;
-    var scaleY = videoH / canvasH;
+    var scale = crop.side / crop.target;
     hits.forEach(function (hit) {
       var corners = hit.corners.map(function (p) {
-        return { x: p.x * scaleX, y: p.y * scaleY };
+        return { x: crop.cropX + p.x * scale, y: crop.cropY + p.y * scale };
       });
       var center = cornersCenter(corners);
       var existing = null;
@@ -842,21 +887,27 @@
     $("toggle-camera").textContent = "カメラを起動";
   }
 
+  // jsQR経路の走査スケジュール。全体走査は毎フレーム行い（単体QRは
+  // これで即読める）、3フレームに1回タイル走査を足す。タイル分割数は
+  // 2→3→4 と回し、写っているQRの大きさ・個数によらず拾えるようにする。
+  var CAMERA_TILE_SCHEDULE = [0, 0, 2, 0, 0, 3, 0, 0, 4];
+  var CAMERA_INTERVAL_MS = 50;
+  var cameraFrame = 0;
+
   function cameraLoop() {
     var video = $("camera-video");
     if (!stream || video.readyState < 2 || decoding) {
-      cameraTimer = setTimeout(cameraLoop, 180);
+      cameraTimer = setTimeout(cameraLoop, CAMERA_INTERVAL_MS);
       return;
     }
     decoding = true;
-    var canvas = drawToCanvas(video, video.videoWidth, video.videoHeight, 960);
-    // jsQR経路では全体＋2分割タイルだけ走査する（大きなタイルは遅く、
-    // 複数QRが入ると読めない。全体で読める大きなQRは全体走査で拾う）。
-    decodeCanvasLocated(canvas, 2, 2).then(function (hits) {
+    var crop = drawCameraCanvas(video);
+    var tileK = CAMERA_TILE_SCHEDULE[cameraFrame % CAMERA_TILE_SCHEDULE.length];
+    cameraFrame++;
+    decodeCanvasLocated(crop.canvas, tileK).then(function (hits) {
       decoding = false;
       if (hits.length) {
-        updateOverlay(hits, canvas.width, canvas.height,
-                      video.videoWidth, video.videoHeight);
+        updateOverlay(hits, crop);
         markOverlayStates();
         // 新しく記録できるもの、または初めて見る対象外QRがあるときだけ
         // 取り込む（同じQRを映し続けても状態表示を繰り返さない）。
@@ -876,10 +927,10 @@
           markOverlayStates();
         }
       }
-      if (stream) cameraTimer = setTimeout(cameraLoop, 180);
+      if (stream) cameraTimer = setTimeout(cameraLoop, CAMERA_INTERVAL_MS);
     }, function () {
       decoding = false;
-      if (stream) cameraTimer = setTimeout(cameraLoop, 180);
+      if (stream) cameraTimer = setTimeout(cameraLoop, CAMERA_INTERVAL_MS);
     });
   }
 
