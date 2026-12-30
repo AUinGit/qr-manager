@@ -1,0 +1,5 @@
+/* glass.css — 公式Liquid Glass部品が使うTailwindユーティリティの生成元。
+   ビルドで assets/glass.css になる（src/build.mjs）。 */
+@import "tailwindcss";
+@source "./maker-ui.tsx";
+@source "./components/liquid-glass";
