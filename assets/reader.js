@@ -5,7 +5,8 @@
  * QRデコードは同梱の jsQR（assets/jsqr.min.js、Apache License 2.0）。
  * BarcodeDetector が使える環境ではそちらを優先し、1枚の画像・映像から
  * 複数のQRコードをまとめて読む。jsQR の場合は重なり付きタイル分割で
- * 走査し、複数個に対応する。
+ * 走査し、複数個に対応する。カメラでは読み取れたQRの位置に枠とIDを
+ * リアルタイム表示し、新しく記録したものと記録済みを色で分ける。
  * 教材情報は localStorage に保存し、JSONで書き出し／読み込みできる。
  * 一時リストは sessionStorage に保持し、再読み込みで消えないようにする。 */
 (function (global) {
@@ -139,29 +140,44 @@
   }
 
 
-  // ImageData から全QRの文字列を取り出す。
+  // ImageData から全QRを位置付きで取り出す。
   // jsQR は1枚に複数QRが写ると1個も読めないことがあるため、
   // 全体に加えて重なり付きの正方形タイル（辺 = 短辺/k、半分ずつずらす）を
-  // k=1..maxK で走査し、見つけた文字列を重複なく集める。
-  // 同じIDが複数写っていても1件にまとまる（一時リストの重複排除と同じ扱い）。
-  function decodeImageData(imageData, jsQRfn, maxK) {
+  // k=1..maxK で走査する。タイル内で読めた位置はタイルの左上を足して
+  // 全体座標へ戻す。同じQRを複数のタイルで読んだ分は、文字列が同じで
+  // 中心が近いものを同一とみなして1件にまとめる（同じIDが離れた場所に
+  // 複数写っていれば、それぞれ別の枠として残る）。
+  // 戻り値: [{data, corners: [{x,y}×4]}]（corners は左上→右上→右下→左下）
+  function decodeImageDataLocated(imageData, jsQRfn, maxK, minK, inversionAttempts) {
     if (typeof jsQRfn !== "function") return [];
     var found = [];
-    var seen = {};
     function tryRegion(x, y, w, h) {
       var sub = extractRegion(imageData, x, y, w, h);
       var code = jsQRfn(sub.data, sub.width, sub.height, {
-        inversionAttempts: "attemptBoth"
+        inversionAttempts: inversionAttempts || "attemptBoth"
       });
-      if (code && !seen[code.data]) {
-        seen[code.data] = true;
-        found.push(code.data);
-      }
+      if (!code || !code.location) return;
+      var loc = code.location;
+      var corners = [
+        loc.topLeftCorner, loc.topRightCorner,
+        loc.bottomRightCorner, loc.bottomLeftCorner
+      ].map(function (p) { return { x: p.x + x, y: p.y + y }; });
+      var center = cornersCenter(corners);
+      var size = cornersSize(corners);
+      var duplicate = found.some(function (f) {
+        if (f.data !== code.data) return false;
+        var c = cornersCenter(f.corners);
+        var threshold = Math.max(30, size * 0.5);
+        return Math.abs(c.x - center.x) < threshold &&
+               Math.abs(c.y - center.y) < threshold;
+      });
+      if (!duplicate) found.push({ data: code.data, corners: corners });
     }
     tryRegion(0, 0, imageData.width, imageData.height);
     var minDim = Math.min(imageData.width, imageData.height);
     var limit = maxK == null ? 6 : maxK;
-    for (var k = 1; k <= limit; k++) {
+    var startK = minK == null ? 1 : minK;
+    for (var k = startK; k <= limit; k++) {
       var tile = Math.round(minDim / k);
       if (tile < 120) break;
       var step = Math.max(60, Math.round(tile / 2));
@@ -176,6 +192,52 @@
       }
     }
     return found;
+  }
+
+  function cornersCenter(corners) {
+    var x = 0, y = 0;
+    corners.forEach(function (p) { x += p.x; y += p.y; });
+    return { x: x / corners.length, y: y / corners.length };
+  }
+
+  // 四隅を囲む矩形の大きい方の辺
+  function cornersSize(corners) {
+    var xs = corners.map(function (p) { return p.x; });
+    var ys = corners.map(function (p) { return p.y; });
+    return Math.max(
+      Math.max.apply(null, xs) - Math.min.apply(null, xs),
+      Math.max.apply(null, ys) - Math.min.apply(null, ys)
+    );
+  }
+
+  // ImageData から全QRの文字列を取り出す（同じIDは1件にまとまる）。
+  function decodeImageData(imageData, jsQRfn, maxK) {
+    var seen = {};
+    var found = [];
+    decodeImageDataLocated(imageData, jsQRfn, maxK).forEach(function (hit) {
+      if (!seen[hit.data]) {
+        seen[hit.data] = true;
+        found.push(hit.data);
+      }
+    });
+    return found;
+  }
+
+  // object-fit: cover で srcW×srcH の映像を dstW×dstH の枠に表示するときの
+  // 換算。映像は枠を覆うまで拡大され、はみ出した分は中央基準で切り取られる。
+  // 戻り値 {scale, offsetX, offsetY} で、表示座標 = 映像座標 × scale + offset。
+  function coverTransform(srcW, srcH, dstW, dstH) {
+    var scale = Math.max(dstW / srcW, dstH / srcH);
+    return {
+      scale: scale,
+      offsetX: (dstW - srcW * scale) / 2,
+      offsetY: (dstH - srcH * scale) / 2
+    };
+  }
+
+  function mapPointCover(point, srcW, srcH, dstW, dstH) {
+    var t = coverTransform(srcW, srcH, dstW, dstH);
+    return { x: point.x * t.scale + t.offsetX, y: point.y * t.scale + t.offsetY };
   }
 
   function extractRegion(imageData, x, y, w, h) {
@@ -200,6 +262,9 @@
     exportData: exportData,
     importData: importData,
     decodeImageData: decodeImageData,
+    decodeImageDataLocated: decodeImageDataLocated,
+    coverTransform: coverTransform,
+    mapPointCover: mapPointCover,
     EDITABLE_FIELDS: EDITABLE_FIELDS
   };
 
@@ -425,6 +490,36 @@
     return decodeImageData(imageData, global.jsQR, maxK);
   }
 
+  // canvas から全QRを位置付きで取り出す（カメラの枠表示用）。
+  // corners は canvas のピクセル座標。
+  function decodeCanvasLocated(canvas, maxK, minK) {
+    if (barcodeDetector) {
+      return barcodeDetector.detect(canvas).then(function (codes) {
+        return codes.map(function (c) {
+          var corners = null;
+          if (c.cornerPoints && c.cornerPoints.length === 4) {
+            corners = c.cornerPoints.map(function (p) { return { x: p.x, y: p.y }; });
+          } else if (c.boundingBox) {
+            var b = c.boundingBox;
+            corners = [
+              { x: b.x, y: b.y }, { x: b.x + b.width, y: b.y },
+              { x: b.x + b.width, y: b.y + b.height }, { x: b.x, y: b.y + b.height }
+            ];
+          }
+          return { data: c.rawValue, corners: corners };
+        }).filter(function (hit) { return hit.corners; });
+      }).catch(function () { return decodeLocatedWithJsQr(canvas, maxK, minK); });
+    }
+    return Promise.resolve(decodeLocatedWithJsQr(canvas, maxK, minK));
+  }
+
+  function decodeLocatedWithJsQr(canvas, maxK, minK) {
+    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    // カメラ映像のラベルは白地に黒なので、反転試行は省いて速くする
+    return decodeImageDataLocated(imageData, global.jsQR, maxK, minK, "dontInvert");
+  }
+
   function drawToCanvas(source, srcW, srcH, maxDim) {
     var scale = Math.min(1, maxDim / Math.max(srcW, srcH));
     var canvas = document.createElement("canvas");
@@ -506,8 +601,147 @@
   var cameraTimer = null;
   var decoding = false;
 
+  /* 読み取れたQRの枠表示。
+   * overlayHits は映像の実解像度座標で保持し、描画のたびに
+   * object-fit: cover の換算で表示座標へ直す。
+   * state: "new"（今回新しく記録、アンバー）/ "known"（記録済み、緑）/
+   *        "invalid"（英数字でない、灰色）。
+   * ちらつきを抑えるため、最後に見えてから OVERLAY_HOLD_MS は枠を残し、
+   * それを過ぎたら消す。新しく記録した枠は NEW_HIGHLIGHT_MS の間
+   * アンバーのままにして、その後は記録済みの緑になる。 */
+  var OVERLAY_HOLD_MS = 700;
+  var NEW_HIGHLIGHT_MS = 1200;
+  var OVERLAY_COLORS = {
+    "new": { line: "#f5b301", fill: "rgba(245, 179, 1, 0.14)", text: "#1a1400" },
+    known: { line: "#2fbf71", fill: "rgba(47, 191, 113, 0.12)", text: "#ffffff" },
+    invalid: { line: "#9aa0a6", fill: "rgba(154, 160, 166, 0.10)", text: "#ffffff" }
+  };
+  var overlayHits = [];
+  var overlayRaf = null;
+  var cameraInvalidSeen = {};
+
+  function updateOverlay(hits, canvasW, canvasH, videoW, videoH) {
+    var now = Date.now();
+    var scaleX = videoW / canvasW;
+    var scaleY = videoH / canvasH;
+    hits.forEach(function (hit) {
+      var corners = hit.corners.map(function (p) {
+        return { x: p.x * scaleX, y: p.y * scaleY };
+      });
+      var center = cornersCenter(corners);
+      var existing = null;
+      overlayHits.forEach(function (o) {
+        if (o.data !== hit.data) return;
+        var c = cornersCenter(o.corners);
+        if (Math.abs(c.x - center.x) < 80 && Math.abs(c.y - center.y) < 80) existing = o;
+      });
+      if (existing) {
+        existing.corners = corners;
+        existing.lastSeen = now;
+      } else {
+        overlayHits.push({
+          data: hit.data, corners: corners, lastSeen: now,
+          newUntil: 0, state: "known"
+        });
+      }
+    });
+    overlayHits = overlayHits.filter(function (o) {
+      return now - o.lastSeen <= OVERLAY_HOLD_MS;
+    });
+  }
+
+  // 記録の前後で枠の状態を決める。ingestIds の前に呼ぶと、
+  // 一時リストに無い有効IDが「今回新しく記録」になる。
+  function markOverlayStates() {
+    var now = Date.now();
+    overlayHits.forEach(function (o) {
+      var id = typeof o.data === "string" ? o.data.trim() : "";
+      if (!isValidId(id)) {
+        o.state = "invalid";
+      } else if (tempIds.indexOf(id) === -1) {
+        o.state = "new";
+        if (!o.newUntil) o.newUntil = now + NEW_HIGHLIGHT_MS;
+      } else if (o.newUntil && now < o.newUntil) {
+        o.state = "new";
+      } else {
+        o.state = "known";
+        o.newUntil = 0;
+      }
+    });
+  }
+
+  function drawOverlay() {
+    var canvas = $("scan-overlay");
+    var video = $("camera-video");
+    var frame = $("camera-frame");
+    if (!stream || video.hidden || !video.videoWidth) return;
+    var dpr = global.devicePixelRatio || 1;
+    var displayW = frame.clientWidth;
+    var displayH = frame.clientHeight;
+    if (canvas.width !== Math.round(displayW * dpr) ||
+        canvas.height !== Math.round(displayH * dpr)) {
+      canvas.width = Math.round(displayW * dpr);
+      canvas.height = Math.round(displayH * dpr);
+    }
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, displayW, displayH);
+    var now = Date.now();
+    overlayHits.forEach(function (o) {
+      if (now - o.lastSeen > OVERLAY_HOLD_MS) return;
+      var colors = OVERLAY_COLORS[o.state] || OVERLAY_COLORS.known;
+      var pts = o.corners.map(function (p) {
+        return mapPointCover(p, video.videoWidth, video.videoHeight, displayW, displayH);
+      });
+      ctx.beginPath();
+      pts.forEach(function (p, i) {
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = colors.fill;
+      ctx.fill();
+      ctx.strokeStyle = colors.line;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      drawOverlayLabel(ctx, o.data, pts, colors, displayW);
+    });
+  }
+
+  function drawOverlayLabel(ctx, text, pts, colors, displayW) {
+    var label = String(text == null ? "" : text);
+    if (label.length > 24) label = label.slice(0, 24) + "…";
+    ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
+    var textW = ctx.measureText(label).width;
+    var padX = 7;
+    var boxW = textW + padX * 2;
+    var boxH = 20;
+    var minX = Math.min.apply(null, pts.map(function (p) { return p.x; }));
+    var minY = Math.min.apply(null, pts.map(function (p) { return p.y; }));
+    var x = Math.max(2, Math.min(minX, displayW - boxW - 2));
+    var y = minY - boxH - 4;
+    if (y < 2) y = minY + 4;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, boxW, boxH, boxH / 2);
+    else ctx.rect(x, y, boxW, boxH);
+    ctx.fillStyle = colors.line;
+    ctx.fill();
+    ctx.fillStyle = colors.text;
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, x + padX, y + boxH / 2 + 0.5);
+  }
+
+  function overlayLoop() {
+    if (!stream) { overlayRaf = null; return; }
+    drawOverlay();
+    overlayRaf = global.requestAnimationFrame(overlayLoop);
+  }
+
   function stopCamera() {
     if (cameraTimer) { clearTimeout(cameraTimer); cameraTimer = null; }
+    if (overlayRaf) { global.cancelAnimationFrame(overlayRaf); overlayRaf = null; }
+    overlayHits = [];
+    cameraInvalidSeen = {};
     if (stream) {
       stream.getTracks().forEach(function (t) { t.stop(); });
       stream = null;
@@ -516,6 +750,8 @@
     video.srcObject = null;
     video.hidden = true;
     $("scan-guide").hidden = true;
+    $("scan-overlay").hidden = true;
+    $("scan-legend").hidden = true;
     $("camera-placeholder").hidden = false;
     $("toggle-camera").textContent = "カメラを起動";
   }
@@ -528,9 +764,32 @@
     }
     decoding = true;
     var canvas = drawToCanvas(video, video.videoWidth, video.videoHeight, 960);
-    decodeCanvas(canvas, 1).then(function (ids) {
+    // jsQR経路では全体＋2分割タイルだけ走査する（大きなタイルは遅く、
+    // 複数QRが入ると読めない。全体で読める大きなQRは全体走査で拾う）。
+    decodeCanvasLocated(canvas, 2, 2).then(function (hits) {
       decoding = false;
-      if (ids.length) ingestIds(ids, "カメラ");
+      if (hits.length) {
+        updateOverlay(hits, canvas.width, canvas.height,
+                      video.videoWidth, video.videoHeight);
+        markOverlayStates();
+        // 新しく記録できるもの、または初めて見る対象外QRがあるときだけ
+        // 取り込む（同じQRを映し続けても状態表示を繰り返さない）。
+        var ids = hits.map(function (h) { return h.data; });
+        var hasNew = ids.some(function (raw) {
+          var id = typeof raw === "string" ? raw.trim() : "";
+          if (isValidId(id)) return tempIds.indexOf(id) === -1;
+          return !cameraInvalidSeen[raw];
+        });
+        if (hasNew) {
+          ids.forEach(function (raw) {
+            if (!isValidId(typeof raw === "string" ? raw.trim() : "")) {
+              cameraInvalidSeen[raw] = true;
+            }
+          });
+          ingestIds(ids, "カメラ");
+          markOverlayStates();
+        }
+      }
       if (stream) cameraTimer = setTimeout(cameraLoop, 180);
     }, function () {
       decoding = false;
@@ -557,12 +816,15 @@
       video.srcObject = s;
       video.hidden = false;
       $("scan-guide").hidden = false;
+      $("scan-overlay").hidden = false;
+      $("scan-legend").hidden = false;
       $("camera-placeholder").hidden = true;
       $("toggle-camera").textContent = "カメラを停止";
       return video.play();
     }).then(function () {
-      setStatus("カメラで読み取り中。QRコードを枠に入れてください。");
+      setStatus("カメラで読み取り中。読み取れたQRコードに枠が付きます。");
       cameraLoop();
+      if (!overlayRaf) overlayRaf = global.requestAnimationFrame(overlayLoop);
     }).catch(function (err) {
       stopCamera();
       setStatus("カメラを起動できませんでした（" + err.name + "）。許可とHTTPS接続を確認してください。");
