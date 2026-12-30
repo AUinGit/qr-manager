@@ -240,10 +240,9 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
     <GlassAccordion variant="tiles" multiple bounce={false} tint={0.38} defaultValue={['qr', 'order']}>
       <Section value="qr" title="QRコードの設定">
         <div>
-          <Label>大きさ {snap.sizeText}</Label>
           <RangeSlider
             size="md" theme={theme} color={AMBER} lensScale={0.65}
-            label="大きさ" showValue={false}
+            label={`大きさ ${snap.sizeText}`} showValue={false}
             min={0.1} max={1} step={0.01} value={snap.size}
             onChange={(v: number) => mirror('size-slider', String(v))}
           />
@@ -263,7 +262,6 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
           <p className="note">誤り訂正OFFはQRコードの仕様上できません。Lが最小です。</p>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label>シンボルサイズ（型番）</Label>
           <GlassSelect surface="liquid"
             label="シンボルサイズ（型番）"
             className="w-full"
@@ -278,7 +276,6 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
 
       <Section value="order" title="順序と表示">
         <div className="flex flex-col gap-1.5">
-          <Label>埋める向き</Label>
           <GlassSelect surface="liquid"
             label="埋める向き"
             className="w-full"
@@ -354,22 +351,22 @@ function BottomBar({ snap }: { snap: Snap }) {
   return (
     <div className="bottom-bar-wrap flex max-w-full flex-col items-center gap-1.5">
       <div className="bottom-groups flex max-w-full flex-wrap items-center justify-center gap-2 max-sm:gap-1.5" role="group" aria-label="ページと書き出し">
-        <GlassButtonGroup size="md" material="clear" tint={0.34} aria-label="ページ">
+        <GlassButtonGroup size="md" material="clear" tint={0.34} className="max-sm:p-0!" aria-label="ページ">
           <GlassButtonGroupItem aria-label="前のページ" disabled={snap.prevDis} onClick={() => click('prev-page')}>←</GlassButtonGroupItem>
           <GlassButtonGroupText className="min-w-[64px] justify-center tabular-nums">{snap.page}</GlassButtonGroupText>
           <GlassButtonGroupItem aria-label="次のページ" disabled={snap.nextDis} onClick={() => click('next-page')}>→</GlassButtonGroupItem>
         </GlassButtonGroup>
-        <GlassButtonGroup size="md" material="clear" tint={0.34} aria-label="編集">
+        <GlassButtonGroup size="md" material="clear" tint={0.34} className="max-sm:p-0!" aria-label="編集">
           <GlassButtonGroupItem disabled={snap.undoDis} onClick={() => click('undo-btn')}>取り消し</GlassButtonGroupItem>
           <GlassButtonGroupItem disabled={snap.redoDis} onClick={() => click('redo-btn')}>やり直し</GlassButtonGroupItem>
           <GlassButtonGroupItem className="text-[#c0392b] dark:text-[#ff7a6b]" onClick={() => click('delete-btn')}>削除</GlassButtonGroupItem>
         </GlassButtonGroup>
-        <GlassButtonGroup size="md" material="clear" tint={0.34} aria-label="書き出し">
+        <GlassButtonGroup size="md" material="clear" tint={0.34} className="max-sm:p-0!" aria-label="書き出し">
           <GlassButtonGroupItem onClick={() => click('export-pdf')}>PDF</GlassButtonGroupItem>
           <GlassButtonGroupItem onClick={() => click('export-png')}>PNG</GlassButtonGroupItem>
           <GlassButtonGroupItem onClick={() => click('export-jpeg')}>JPEG</GlassButtonGroupItem>
         </GlassButtonGroup>
-        <GlassButtonGroup size="md" material="tinted" className="bg-[#f5b301] text-[#1a1400]" aria-label="プリント">
+        <GlassButtonGroup size="md" material="tinted" className="bg-[#f5b301] text-[#1a1400] max-sm:p-0!" aria-label="プリント">
           <GlassButtonGroupItem className="font-bold" onClick={() => click('print-btn')}>プリント</GlassButtonGroupItem>
         </GlassButtonGroup>
       </div>

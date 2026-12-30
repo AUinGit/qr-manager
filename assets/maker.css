@@ -177,7 +177,9 @@ input[type="color"] {
     padding: 10px 10px calc(16px + env(safe-area-inset-bottom));
   }
   .preview-area { flex: none; min-width: 0; }
-  .sheet-viewport { flex: none; min-height: 0; padding: 8px; }
+  /* container-type: size のままだと高さが中身から決まらず帯状に潰れるため解除し、
+     シートの縦横比（210:297）から高さを決める */
+  .sheet-viewport { flex: none; min-height: 0; padding: 8px; container-type: normal; }
   .sheet-slot { width: min(100%, 520px); }
   #bottom-root {
     position: static;
@@ -187,7 +189,7 @@ input[type="color"] {
   .bottom-bar-wrap { max-width: 100%; width: 100%; }
   .bottom-groups { gap: 6px; width: 100%; }
   .bottom-groups > * { max-width: 100%; }
-  /* タップできる大きさ：ガラスの項目の高さを広げる */
+  /* タップ44pxを保ちつつ、ガラス自体の高さも44pxに収める（余白は部品側で0に） */
   .bottom-groups button { min-height: 44px; padding-inline: 11px; }
   .selection-label { max-width: 100%; text-align: center; }
   .sidebar {
