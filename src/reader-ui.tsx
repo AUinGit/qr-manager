@@ -181,10 +181,32 @@ function ManualRow() {
     素の要素は隠して残し、クリックと値はそちらへ流す。 */
 function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
   const roots = new Map<HTMLElement, Root>()
-  const enhance = () => {
-    // カメラ読み取り中はガラス置換も止める（停止後の一覧反映で走る）
-    if (document.body.classList.contains('camera-scanning')) return
-    root.querySelectorAll<HTMLButtonElement>('button.btn:not([data-glass-done])').forEach((btn) => {
+  // 画面に近づいたものだけガラス化する。一覧が50件あるとボタンだけで
+  // 100個近くあり、停止時の一覧反映で一斉に生成するとガラスエンジンが
+  // 詰まって他のガラスまで空になる。画面外は素の要素のまま残し、
+  // 近づいたら見える前に置き換える。
+  const pending = new Set<HTMLElement>()
+  const io = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          const el = entry.target as HTMLElement
+          io?.unobserve(el)
+          pending.delete(el)
+          if (el.isConnected) enhanceOne(el)
+        }
+      }, { rootMargin: '800px 0px' })
+    : null
+  const queue = (el: HTMLElement) => {
+    if (!io) { enhanceOne(el); return }
+    if (pending.has(el)) return
+    pending.add(el)
+    io.observe(el)
+  }
+  const enhanceOne = (el: HTMLElement) => {
+    if (el.dataset.glassDone) return
+    if (el instanceof HTMLButtonElement) {
+      const btn = el
       btn.dataset.glassDone = '1'
       const host = document.createElement('span')
       host.className = 'glass-host-inline'
@@ -208,8 +230,8 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
           {btn.textContent ?? ''}
         </GlassButton>,
       )
-    })
-    root.querySelectorAll<HTMLInputElement>('input.field:not([data-glass-done])').forEach((input) => {
+    } else if (el instanceof HTMLInputElement) {
+      const input = el
       input.dataset.glassDone = '1'
       const host = document.createElement('span')
       host.className = 'glass-host-block'
@@ -218,12 +240,24 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
       const r = createRoot(host)
       roots.set(host, r)
       r.render(<DynamicInput input={input} />)
-    })
-    // 消えた置き場所のReactルートを片付ける
+    }
+  }
+  const enhance = () => {
+    // カメラ読み取り中はガラス置換も止める（停止後の一覧反映で走る）
+    if (document.body.classList.contains('camera-scanning')) return
+    root.querySelectorAll<HTMLElement>('button.btn:not([data-glass-done]), input.field:not([data-glass-done])')
+      .forEach(queue)
+    // 消えた置き場所のReactルートと待ち行列を片付ける
     roots.forEach((r, host) => {
       if (!host.isConnected) {
         r.unmount()
         roots.delete(host)
+      }
+    })
+    pending.forEach((el) => {
+      if (!el.isConnected) {
+        io?.unobserve(el)
+        pending.delete(el)
       }
     })
   }
@@ -232,6 +266,8 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
   mo.observe(root, { childList: true, subtree: true })
   return () => {
     mo.disconnect()
+    io?.disconnect()
+    pending.clear()
     roots.forEach((r) => r.unmount())
     roots.clear()
   }
@@ -263,8 +299,14 @@ function App() {
   useEffect(() => {
     document.body.classList.add('glass-on')
     // パネル（section）を公式GlassCardの中へ移す。中の結線はそのまま生きる。
+    // ただし一覧を含むパネルは包まない。一覧が増えるとパネル全体が
+    // 数千px級のガラスcanvasになり、共有シートがGPUの上限を超えて
+    // 他のガラス（ボタン・入力欄）まで空になってしまうため。
+    // 一覧パネルは通常の面（reader.cssの.panel）のままにし、
+    // 中のボタン・入力欄だけガラスにする。
     document.querySelectorAll<HTMLElement>('.reader-main > section.panel').forEach((section) => {
       if (section.dataset.glassWrapped) return
+      if (section.querySelector('#temp-list, #all-list')) return
       section.dataset.glassWrapped = '1'
       const host = document.createElement('div')
       host.className = 'glass-panel-host'
