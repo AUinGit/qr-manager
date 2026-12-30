@@ -8,7 +8,7 @@ import { GlassStyles } from './components/liquid-glass/glass-layer'
 
 function Choice({ href, icon, name, desc }: { href: string; icon: string; name: string; desc: string }) {
   return (
-    <GlassCard surface="hybrid" className="rounded-[18px]! p-0!">
+    <GlassCard surface="hybrid" tint={0.38} tintAmount={0.25} className="rounded-[18px]! p-0!">
       <a href={href} className="flex flex-col gap-2 px-6 py-7">
         <span aria-hidden="true" className="text-[30px] leading-none">{icon}</span>
         <span className="text-lg font-bold">{name}</span>
@@ -23,7 +23,7 @@ function App() {
     <>
       <GlassStyles />
       <main className="center-wrap">
-        <GlassCard surface="hybrid" className="rounded-full! px-7 py-2.5">
+        <GlassCard surface="hybrid" tint={0.38} tintAmount={0.25} className="rounded-full! px-7 py-2.5">
           <h1 className="m-0 text-[28px] tracking-wide">QR管理</h1>
         </GlassCard>
         <p className="lead">学習プリント用QRコードシールの作成と読み取り</p>

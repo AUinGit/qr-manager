@@ -158,7 +158,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
   }
 
   const left = (
-    <GlassAccordion variant="tiles" multiple bounce={false} tint={0.38} defaultValue={['input', 'import']}>
+    <GlassAccordion variant="tiles" multiple bounce={false} tint={0.28} defaultValue={['input', 'import']}>
       <Section value="input" title="入力">
         <div className="flex items-center gap-2">
           <div ref={seqWrap} className="min-w-0 flex-1">
@@ -237,7 +237,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
   )
 
   const right = (
-    <GlassAccordion variant="tiles" multiple bounce={false} tint={0.38} defaultValue={['qr', 'order']}>
+    <GlassAccordion variant="tiles" multiple bounce={false} tint={0.28} defaultValue={['qr', 'order']}>
       <Section value="qr" title="QRコードの設定">
         <div>
           <RangeSlider
@@ -330,16 +330,16 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
 function Header({ snap }: { snap: Snap }) {
   return (
     <>
-      <GlassCard surface="hybrid" className="header-card flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-0 max-sm:px-3.5">
+      <GlassCard surface="hybrid" tint={0.38} tintAmount={0.25} className="header-card flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-0 max-sm:px-3.5">
         <span className="text-[17px] font-bold tracking-wide whitespace-nowrap max-sm:text-[15px]">QRラベル作成</span>
         <span className="header-subtitle text-xs opacity-60 whitespace-nowrap max-sm:hidden">エーワン31555・20×20mm・70面</span>
       </GlassCard>
       <span className="flex-1" />
-      <GlassCard surface="hybrid" className="header-card flex items-center gap-3 rounded-full! px-5 py-2 text-[13px] max-sm:gap-0 max-sm:px-3">
+      <GlassCard surface="hybrid" tint={0.38} tintAmount={0.25} className="header-card flex items-center gap-3 rounded-full! px-5 py-2 text-[13px] max-sm:gap-0 max-sm:px-3">
         <span className="tabular-nums opacity-70 whitespace-nowrap">{snap.count}</span>
         <span className="header-save text-xs opacity-60 whitespace-nowrap max-sm:hidden">{snap.save}</span>
       </GlassCard>
-      <GlassCard surface="hybrid" className="header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-3">
+      <GlassCard surface="hybrid" tint={0.38} tintAmount={0.25} className="header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-3">
         <a className="font-semibold whitespace-nowrap opacity-70 hover:opacity-100" href="index.html">← 選択へ戻る</a>
       </GlassCard>
     </>
