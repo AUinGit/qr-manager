@@ -554,7 +554,6 @@
     if (added > 0) {
       saveTemp();
       render();
-      flash();
       if (navigator.vibrate) navigator.vibrate(40);
     }
     var parts = [];
@@ -566,11 +565,6 @@
     return added;
   }
 
-  function flash() {
-    var el = $("scan-flash");
-    el.hidden = false;
-    setTimeout(function () { el.hidden = true; }, 160);
-  }
 
   /* ----- QRデコード ----- */
 

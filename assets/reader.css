@@ -69,13 +69,6 @@
   border-radius: var(--radius-tile);
   pointer-events: none;
 }
-.scan-flash {
-  position: absolute;
-  inset: 0;
-  background: var(--accent-bright);
-  opacity: 0.35;
-  pointer-events: none;
-}
 /* 読み取れたQRの枠（映像の上に重ねる。描画はreader.js） */
 .scan-overlay {
   position: absolute;
