@@ -167,8 +167,9 @@ input[type="color"] {
 @media (max-width: 760px) {
   html, body { overflow-x: hidden; overflow-y: auto; height: auto; }
   body { height: auto; min-height: 100dvh; }
-  .app-header { padding: 10px 10px 0; }
-  .header-subtitle, .header-save { display: none; }
+  .app-header { padding: 10px 10px 0; flex-wrap: nowrap; gap: 6px; }
+  .header-card { flex: none; min-width: 0; white-space: nowrap; }
+  .header-subtitle, .header-save { display: none !important; }
   .layout {
     flex: none;
     flex-direction: column;
@@ -184,9 +185,10 @@ input[type="color"] {
     pointer-events: auto;
   }
   .bottom-bar-wrap { max-width: 100%; width: 100%; }
-  .bottom-groups { gap: 6px; }
+  .bottom-groups { gap: 6px; width: 100%; }
+  .bottom-groups > * { max-width: 100%; }
   /* タップできる大きさ：ガラスの項目の高さを広げる */
-  .bottom-groups button { min-height: 44px; }
+  .bottom-groups button { min-height: 44px; padding-inline: 11px; }
   .selection-label { max-width: 100%; text-align: center; }
   .sidebar {
     width: 100%;

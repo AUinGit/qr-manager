@@ -333,16 +333,16 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
 function Header({ snap }: { snap: Snap }) {
   return (
     <>
-      <GlassCard surface="liquid" tint={0.38} className="header-card flex items-center gap-3 rounded-full! px-5 py-2 max-sm:px-4">
-        <span className="text-[17px] font-bold tracking-wide whitespace-nowrap">QRラベル作成</span>
-        <span className="header-subtitle text-xs opacity-60 whitespace-nowrap">エーワン31555・20×20mm・70面</span>
+      <GlassCard surface="liquid" tint={0.38} className="header-card flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-0 max-sm:px-3.5">
+        <span className="text-[17px] font-bold tracking-wide whitespace-nowrap max-sm:text-[15px]">QRラベル作成</span>
+        <span className="header-subtitle text-xs opacity-60 whitespace-nowrap max-sm:hidden">エーワン31555・20×20mm・70面</span>
       </GlassCard>
       <span className="flex-1" />
-      <GlassCard surface="liquid" tint={0.38} className="header-card flex items-center gap-3 rounded-full! px-5 py-2 text-[13px] max-sm:px-4">
+      <GlassCard surface="liquid" tint={0.38} className="header-card flex items-center gap-3 rounded-full! px-5 py-2 text-[13px] max-sm:gap-0 max-sm:px-3">
         <span className="tabular-nums opacity-70 whitespace-nowrap">{snap.count}</span>
-        <span className="header-save text-xs opacity-60 whitespace-nowrap">{snap.save}</span>
+        <span className="header-save text-xs opacity-60 whitespace-nowrap max-sm:hidden">{snap.save}</span>
       </GlassCard>
-      <GlassCard surface="liquid" tint={0.38} className="header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-4">
+      <GlassCard surface="liquid" tint={0.38} className="header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-3">
         <a className="font-semibold whitespace-nowrap opacity-70 hover:opacity-100" href="index.html">← 選択へ戻る</a>
       </GlassCard>
     </>
@@ -352,8 +352,8 @@ function Header({ snap }: { snap: Snap }) {
 function BottomBar({ snap }: { snap: Snap }) {
   // スペース版と同じく、項目・グループごとに別体のガラスに分ける
   return (
-    <div className="bottom-bar-wrap">
-      <div className="bottom-groups" role="group" aria-label="ページと書き出し">
+    <div className="bottom-bar-wrap flex max-w-full flex-col items-center gap-1.5">
+      <div className="bottom-groups flex max-w-full flex-wrap items-center justify-center gap-2 max-sm:gap-1.5" role="group" aria-label="ページと書き出し">
         <GlassButtonGroup size="md" material="clear" tint={0.34} aria-label="ページ">
           <GlassButtonGroupItem aria-label="前のページ" disabled={snap.prevDis} onClick={() => click('prev-page')}>←</GlassButtonGroupItem>
           <GlassButtonGroupText className="min-w-[64px] justify-center tabular-nums">{snap.page}</GlassButtonGroupText>

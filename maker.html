@@ -4,9 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QRラベル作成 — QR管理</title>
-<link rel="stylesheet" href="assets/common.css?v=20261231d">
-<link rel="stylesheet" href="assets/glass.css?v=20261231d">
-<link rel="stylesheet" href="assets/maker.css?v=20261231d">
+<link rel="stylesheet" href="assets/common.css?v=20261231e">
+<link rel="stylesheet" href="assets/glass.css?v=20261231e">
+<link rel="stylesheet" href="assets/maker.css?v=20261231e">
+<style>
+/* スマホ臨界CSS：外部CSSのキャッシュずれでも崩れないようHTMLに内蔵 */
+@media (max-width: 760px) {
+  html, body { overflow-x: hidden !important; }
+  .app-header { flex-wrap: nowrap !important; gap: 6px !important; }
+  .header-subtitle, .header-save { display: none !important; }
+  .header-card { flex: none !important; min-width: 0 !important; white-space: nowrap !important; }
+  .layout { flex-direction: column !important; }
+  .sidebar { width: 100% !important; grid-template-columns: minmax(0,1fr) !important; }
+  #bottom-root { position: static !important; margin-top: 10px !important; }
+  .bottom-bar-wrap, .bottom-groups { max-width: 100% !important; width: 100% !important; }
+  .bottom-groups { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 6px !important; }
+  .bottom-groups > * { max-width: 100% !important; }
+}
+</style>
 </head>
 <body>
 <header class="app-header" id="header-root"></header>
@@ -101,9 +116,9 @@
 <div id="maker-ui-root"></div>
 <div id="print-area"></div>
 
-<script src="assets/common.js?v=20261231d"></script>
-<script src="assets/qrcode.js?v=20261231d"></script>
-<script src="assets/maker.js?v=20261231d"></script>
-<script src="assets/maker-ui.js?v=20261231d"></script>
+<script src="assets/common.js?v=20261231e"></script>
+<script src="assets/qrcode.js?v=20261231e"></script>
+<script src="assets/maker.js?v=20261231e"></script>
+<script src="assets/maker-ui.js?v=20261231e"></script>
 </body>
 </html>
