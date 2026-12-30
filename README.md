@@ -11,3 +11,5 @@ makerの見た目は公式Liquid Glass UI（https://liquidglass.onemorethink.dev
 `src/components/liquid-glass/`、橋渡しは `src/maker-ui.tsx`）、
 ビルド成果物は `assets/maker-ui.js` と `assets/glass.css`。
 再ビルドは `bun install && bun run build`。
+
+公開先: GitHub Pages（予定）
