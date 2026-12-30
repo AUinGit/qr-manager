@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QRラベル作成 — QR管理</title>
+<link rel="stylesheet" href="assets/common.css">
+<link rel="stylesheet" href="assets/maker.css">
+</head>
+<body>
+<header class="app-header">
+  <span class="title">QRラベル作成</span>
+  <span class="subtitle">エーワン31555・20×20mm・70面</span>
+  <span class="spacer"></span>
+  <span class="count-label" id="count-label">0件</span>
+  <span class="save-state" id="save-state"></span>
+  <a class="back-link" href="index.html">← 選択へ戻る</a>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <section class="tile wide">
+      <h2>入力</h2>
+      <div class="row">
+        <input class="field grow" id="seq-input" type="text"
+               placeholder="左上から順に追加（Enterで確定）" autocomplete="off">
+        <button class="btn primary" id="seq-add">追加</button>
+      </div>
+      <div>
+        <label for="cell-input" id="cell-label">選択中のマス</label>
+        <input class="field" id="cell-input" type="text"
+               placeholder="シートのマスを選んで編集" autocomplete="off">
+      </div>
+    </section>
+
+    <section class="tile wide">
+      <h2>インポート</h2>
+      <div class="drop-zone" id="drop-zone" role="button" tabindex="0">
+        CSV／テキストファイルをクリックして選択、またはドロップ
+      </div>
+      <input type="file" id="file-input" accept=".csv,.txt,text/csv,text/plain" hidden>
+      <textarea class="field" id="paste-area"
+        placeholder="ここに貼り付けても取り込めます（1行に1件）"></textarea>
+      <div class="row">
+        <div class="segmented grow" id="import-mode" role="group" aria-label="取り込み方">
+          <button data-value="append" class="active">追加</button>
+          <button data-value="replace">置き換え</button>
+        </div>
+        <button class="btn" id="paste-import">貼り付けを取り込む</button>
+      </div>
+      <div class="switch-row">
+        <span>カンマも区切りにする</span>
+        <button class="switch" id="comma-switch" role="switch" aria-checked="false"
+                aria-label="カンマも区切りにする"></button>
+      </div>
+      <p class="note">改行がある場合は改行を優先し、カンマは文字列の一部として扱います。</p>
+    </section>
+
+    <section class="tile">
+      <h2>QRコードの設定</h2>
+      <div>
+        <label for="size-slider">大きさ <span id="size-value"></span></label>
+        <input type="range" id="size-slider" min="0.1" max="1" step="0.01">
+      </div>
+      <div>
+        <label>誤り訂正レベル</label>
+        <div class="segmented" id="ec-segmented" role="group" aria-label="誤り訂正レベル">
+          <button data-value="L">L</button>
+          <button data-value="M">M</button>
+          <button data-value="Q">Q</button>
+          <button data-value="H">H</button>
+        </div>
+        <p class="note">誤り訂正OFFはQRコードの仕様上できません。Lが最小です。</p>
+      </div>
+      <div>
+        <label for="version-select">シンボルサイズ（型番）</label>
+        <select class="field" id="version-select"></select>
+      </div>
+      <p class="warn" id="overflow-warn" hidden></p>
+      <div>
+        <label>前景色</label>
+        <div class="row">
+          <input type="color" id="fg-color">
+          <input class="field hex-field grow" id="fg-hex" maxlength="7" autocomplete="off">
+        </div>
+      </div>
+      <div>
+        <label>背景色</label>
+        <div class="row">
+          <input type="color" id="bg-color">
+          <input class="field hex-field grow" id="bg-hex" maxlength="7" autocomplete="off">
+        </div>
+      </div>
+    </section>
+
+    <section class="tile">
+      <h2>順序と表示</h2>
+      <div>
+        <label for="direction-select">埋める向き</label>
+        <select class="field" id="direction-select"></select>
+      </div>
+      <div class="switch-row">
+        <span>プレビューに番号</span>
+        <button class="switch" id="numbers-switch" role="switch" aria-checked="true"
+                aria-label="プレビューに番号"></button>
+      </div>
+      <div class="switch-row">
+        <span>書き出しにラベル枠</span>
+        <button class="switch" id="frames-switch" role="switch" aria-checked="true"
+                aria-label="書き出しにラベル枠"></button>
+      </div>
+      <p class="note">矢印キーで選択を移動（長押しで連続移動）、Deleteで削除。取り消しは⌘Z／Ctrl+Z。</p>
+      <button class="btn danger" id="clear-all">すべて消去</button>
+    </section>
+  </aside>
+
+  <main class="preview-area">
+    <div class="sheet-viewport" id="sheet-viewport">
+      <div class="sheet-slot" id="sheet-slot"></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn" id="prev-page" aria-label="前のページ">←</button>
+      <span class="page-label" id="page-label">1 / 1</span>
+      <button class="btn" id="next-page" aria-label="次のページ">→</button>
+      <span class="sep"></span>
+      <button class="btn" id="undo-btn">取り消し</button>
+      <button class="btn" id="redo-btn">やり直し</button>
+      <button class="btn danger" id="delete-btn">削除</button>
+      <span class="sep"></span>
+      <button class="btn" id="export-pdf">PDF</button>
+      <button class="btn" id="export-png">PNG</button>
+      <button class="btn" id="export-jpeg">JPEG</button>
+      <button class="btn primary" id="print-btn">プリント</button>
+      <span class="spacer" style="flex:1"></span>
+      <span class="selection-label" id="selection-label"></span>
+    </div>
+  </main>
+</div>
+
+<div class="dialog-backdrop" id="clear-dialog">
+  <div class="dialog" role="alertdialog" aria-labelledby="clear-dialog-title">
+    <h3 id="clear-dialog-title">すべて消去しますか</h3>
+    <p>入力した文字列をすべて消去します。取り消し（⌘Z／Ctrl+Z）で戻せます。</p>
+    <div class="row">
+      <button class="btn" id="clear-cancel">キャンセル</button>
+      <button class="btn danger" id="clear-confirm">消去する</button>
+    </div>
+  </div>
+</div>
+
+<div id="print-area"></div>
+
+<script src="assets/common.js"></script>
+<script src="assets/qrcode.js"></script>
+<script src="assets/maker.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+/* reader.css — 読み取り画面（reader.html）専用スタイル */
+.reader-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 18px 32px;
+}
+.camera-frame {
+  position: relative;
+  width: min(480px, 100%);
+  aspect-ratio: 1 / 1;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-tile);
+  box-shadow: inset 0 0 0 1px var(--border), var(--shadow);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.camera-frame video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.camera-placeholder {
+  text-align: center;
+  color: var(--muted);
+  padding: 24px;
+}
+.camera-placeholder .camera-icon { font-size: 44px; line-height: 1; }
+.camera-placeholder p { margin: 10px 0 0; font-size: 16px; font-weight: 700; color: var(--text); }
+.camera-placeholder .note { font-size: 12.5px; font-weight: 400; color: var(--muted); line-height: 1.6; }
+.scan-guide {
+  position: absolute;
+  inset: 18%;
+  border: 2.5px solid var(--accent-bright);
+  border-radius: var(--radius-tile);
+  pointer-events: none;
+}
+.reader-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.result-panel {
+  width: min(480px, 100%);
+  background: var(--surface);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow);
+  padding: 18px;
+}

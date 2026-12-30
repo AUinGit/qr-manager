@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR読取 — QR管理</title>
+<link rel="stylesheet" href="assets/common.css">
+<link rel="stylesheet" href="assets/reader.css">
+</head>
+<body>
+<header class="app-header">
+  <span class="title">QR読取</span>
+  <span class="subtitle">学習プリントの登録と状態管理</span>
+  <span class="spacer"></span>
+  <a class="back-link" href="index.html">← 選択へ戻る</a>
+</header>
+
+<main class="reader-main">
+  <!-- 将来ここにカメラ映像（video）と読み取り枠を入れる -->
+  <div class="camera-frame" id="camera-frame">
+    <div class="camera-placeholder">
+      <span class="camera-icon" aria-hidden="true">◎</span>
+      <p>準備中</p>
+      <p class="note">運用制度が決まったら、ここにカメラ読み取りを入れます。</p>
+    </div>
+    <video id="camera-video" playsinline muted hidden></video>
+    <div class="scan-guide" hidden></div>
+  </div>
+
+  <div class="reader-actions">
+    <button class="btn primary" id="start-camera" disabled>カメラを起動</button>
+    <button class="btn" id="manual-entry" disabled>IDを手入力</button>
+  </div>
+
+  <!-- 将来ここに読み取り結果（登録フォーム／詳細表示）を出す -->
+  <section class="result-panel" id="result-panel" hidden></section>
+</main>
+
+<script src="assets/common.js"></script>
+<script src="assets/reader.js"></script>
+</body>
+</html>
