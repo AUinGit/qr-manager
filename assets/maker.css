@@ -86,7 +86,9 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 .selection-label {
   font-size: 12px;
   color: var(--muted);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  backdrop-filter: blur(12px) saturate(1.5);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
   border-radius: var(--radius-pill);
   padding: 3px 12px;
   box-shadow: var(--shadow);
