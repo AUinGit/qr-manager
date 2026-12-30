@@ -143,8 +143,13 @@ function ScanActions() {
   const label = useText('toggle-camera')
   return (
     <div className="flex flex-wrap gap-2.5">
+      {/* ラベル切り替え（起動⇄停止）で作り直す。使い回すと、停止後に
+          tintedガラスの色取得が戻らずアクセントカラーが消えることがある。
+          背景色はインラインでも指定し、色取得の対象を確実にする。 */}
       <GlassButton
+        key={label || 'カメラを起動'}
         size="lg" material="tinted" className="camera-stop-btn flex-1 bg-[#f5b301] font-bold text-[#1a1400]"
+        style={{ backgroundColor: AMBER }}
         onClick={() => click('toggle-camera')}
       >
         {label || 'カメラを起動'}
