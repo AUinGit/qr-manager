@@ -14,6 +14,7 @@ import { SoftGlassButton as GlassButton } from './soft-glass-button'
 import { GlassCard } from './components/liquid-glass/glass-card'
 import { GlassInput } from './components/liquid-glass/glass-input'
 import { Checkbox } from './components/liquid-glass/controls/Checkbox'
+import { CraftMenuButton } from './craft-menu'
 
 const AMBER = '#ffd60a'
 // ボタンはliquid＋白（ダークでは黒）の被覆を濃くする。hybridの面は
@@ -172,6 +173,7 @@ function Header() {
       <GlassButton surface="liquid" tint={BUTTON_TINT} asChild size="md" className="max-sm:px-3.5">
         <a href="index.html" className="font-semibold whitespace-nowrap">← 選択へ戻る</a>
       </GlassButton>
+      <CraftMenuButton />
     </>
   )
 }
@@ -597,26 +599,6 @@ export function ReaderApp() {
         <div className="flex flex-wrap gap-2.5">
           <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-1" onClick={() => click('export-json')}>JSONに書き出す</GlassButton>
           <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-1" onClick={() => click('pick-json')}>JSONを読み込む</GlassButton>
-        </div>
-      </Portal>
-      <Portal id="craft-url-root">
-        <MirrorInput id="craft-api-url" label="API URL" placeholder="https://connect.craft.do/links/…/api/v1" type="url" />
-      </Portal>
-      <Portal id="craft-key-root">
-        <MirrorInput id="craft-api-key" label="APIキー" placeholder="APIキー" type="password" />
-      </Portal>
-      <Portal id="craft-actions-root">
-        <div className="flex flex-wrap gap-2.5">
-          {/* スマホ幅では3つ並ぶと文字がはみ出すため、文字が収まる
-              幅（9rem）を下限にして折り返す。余白と文字も少し詰める。 */}
-          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-[1_1_9rem] max-sm:px-3 max-sm:text-[13px]" onClick={() => click('craft-test')}>接続確認</GlassButton>
-          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-[1_1_9rem] max-sm:px-3 max-sm:text-[13px]" onClick={() => click('craft-load')}>Craftから読み込む</GlassButton>
-          <GlassButton surface="liquid" tint={PRIMARY_TINT}
-            size="md" material="tinted" className="min-w-0 flex-[1_1_9rem] bg-[#ffd60a] font-bold text-[#1a1400] shadow-none! max-sm:px-3 max-sm:text-[13px]"
-            onClick={() => click('craft-save')}
-          >
-            Craftへ書き込む
-          </GlassButton>
         </div>
       </Portal>
     </>

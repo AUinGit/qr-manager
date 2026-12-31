@@ -15,6 +15,7 @@ import { GlassSelect } from './components/liquid-glass/glass-select'
 import { GlassTabs } from './components/liquid-glass/glass-tabs'
 import { RangeSlider } from './components/liquid-glass/controls/RangeSlider'
 import { Switch } from './components/liquid-glass/controls/Switch'
+import { CraftMenuButton } from './craft-menu'
 
 const AMBER = '#ffd60a'
 // ボタンはliquid＋白（ダークでは黒）の被覆を濃くする。hybridの面は
@@ -515,6 +516,7 @@ const Header = memo(function Header({ count, save }: { count: string; save: stri
       <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! soft-card header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-3">
         <a className="min-w-0 truncate font-semibold whitespace-nowrap opacity-70 hover:opacity-100" href="index.html">← 選択へ戻る</a>
       </GlassCard>
+      <CraftMenuButton />
     </>
   )
 })

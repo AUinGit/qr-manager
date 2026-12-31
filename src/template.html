@@ -79,6 +79,22 @@ input, textarea, select,
 <section class="screen" id="screen-reader" data-screen="reader" aria-label="読取">
 {{READER}}
 </section>
+<!-- Craft連携の結線先（非表示）。設定の入口は全画面右上の3点リーダー
+     （src/craft-menu.tsx）で、reader.jsはこの素の要素へ結線する。
+     設定はlocalStorage qr-manager-craft-v1に保存され、作成画面の
+     ランダム発行とも共有される。 -->
+<div class="craft-wiring" aria-hidden="true">
+  <input id="craft-api-url" type="url" tabindex="-1"
+         placeholder="https://connect.craft.do/links/…/api/v1">
+  <input id="craft-api-key" type="password" tabindex="-1" placeholder="APIキー">
+  <select id="craft-doc-select" tabindex="-1">
+    <option value="">自動（qr-manager データ）</option>
+  </select>
+  <button id="craft-test" type="button" tabindex="-1">接続確認</button>
+  <button id="craft-load" type="button" tabindex="-1">Craftから読み込む</button>
+  <button id="craft-save" type="button" tabindex="-1">Craftへ書き込む</button>
+  <p id="craft-status" role="status" aria-live="polite">未接続。API URLとAPIキーを入れて「接続確認」を押してください。</p>
+</div>
 <script>
 /* 起動診断: reader.js が読めない／初期化で止まっても、
    ボタンが無反応にならず理由が状態表示に出るようにする。 */

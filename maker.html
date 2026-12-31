@@ -24,12 +24,12 @@
   document.documentElement.classList.add("app-booting");
 })();
 </script>
-<link rel="stylesheet" href="assets/common.css?v=20261231ay">
-<link rel="stylesheet" href="assets/glass.css?v=20261231ay">
-<link rel="stylesheet" href="assets/maker.css?v=20261231ay">
-<link rel="stylesheet" href="assets/reader.css?v=20261231ay">
-<link rel="stylesheet" href="assets/app.css?v=20261231ay">
-<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231ay">
+<link rel="stylesheet" href="assets/common.css?v=20261231az">
+<link rel="stylesheet" href="assets/glass.css?v=20261231az">
+<link rel="stylesheet" href="assets/maker.css?v=20261231az">
+<link rel="stylesheet" href="assets/reader.css?v=20261231az">
+<link rel="stylesheet" href="assets/app.css?v=20261231az">
+<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231az">
 <style>
 /* 文字選択禁止（臨界CSS）：外部CSSのキャッシュずれでも効くよう内蔵。
    入力欄だけは選択・貼り付けを保つ。 */
@@ -324,38 +324,28 @@ input, textarea, select,
       <input type="file" id="json-input" accept=".json,application/json" hidden>
     </div>
 
-    <h3>Craft連携</h3>
-    <p class="note">CraftのConnectionsタブでAPI接続を作り、ドキュメント「qr-manager データ」を選んで読み書き権限・APIキー方式にしてください。そのAPI URLとAPIキーを入れると、ドキュメント内のJSONコードブロックから読み込んだり、現在の登録データをそこへ書き込んで更新したりできます。API URLとAPIキーはこの端末のブラウザ内にだけ保存されます。</p>
-    <div id="craft-url-root"></div>
-    <label class="craft-field plain-only">API URL
-      <input class="field" id="craft-api-url" type="url" inputmode="url"
-             autocomplete="off" autocapitalize="off" spellcheck="false"
-             placeholder="https://connect.craft.do/links/…/api/v1">
-    </label>
-    <div id="craft-key-root"></div>
-    <label class="craft-field plain-only">APIキー
-      <input class="field" id="craft-api-key" type="password"
-             autocomplete="off" autocapitalize="off" spellcheck="false"
-             placeholder="APIキー">
-    </label>
-    <label class="craft-field">対象ドキュメント
-      <select class="field" id="craft-doc-select">
-        <option value="">自動（qr-manager データ）</option>
-      </select>
-    </label>
-    <div id="craft-actions-root"></div>
-    <div class="reader-actions craft-actions plain-only">
-      <button class="btn" id="craft-test" type="button">接続確認</button>
-      <button class="btn" id="craft-load" type="button">Craftから読み込む</button>
-      <button class="btn primary" id="craft-save" type="button">Craftへ書き込む</button>
-    </div>
-    <p class="status" id="craft-status" role="status" aria-live="polite">未接続。API URLとAPIキーを入れて「接続確認」を押してください。</p>
   </section>
 
   <datalist id="location-list"></datalist>
   <datalist id="subject-list"></datalist>
 </main>
 </section>
+<!-- Craft連携の結線先（非表示）。設定の入口は全画面右上の3点リーダー
+     （src/craft-menu.tsx）で、reader.jsはこの素の要素へ結線する。
+     設定はlocalStorage qr-manager-craft-v1に保存され、作成画面の
+     ランダム発行とも共有される。 -->
+<div class="craft-wiring" aria-hidden="true">
+  <input id="craft-api-url" type="url" tabindex="-1"
+         placeholder="https://connect.craft.do/links/…/api/v1">
+  <input id="craft-api-key" type="password" tabindex="-1" placeholder="APIキー">
+  <select id="craft-doc-select" tabindex="-1">
+    <option value="">自動（qr-manager データ）</option>
+  </select>
+  <button id="craft-test" type="button" tabindex="-1">接続確認</button>
+  <button id="craft-load" type="button" tabindex="-1">Craftから読み込む</button>
+  <button id="craft-save" type="button" tabindex="-1">Craftへ書き込む</button>
+  <p id="craft-status" role="status" aria-live="polite">未接続。API URLとAPIキーを入れて「接続確認」を押してください。</p>
+</div>
 <script>
 /* 起動診断: reader.js が読めない／初期化で止まっても、
    ボタンが無反応にならず理由が状態表示に出るようにする。 */
@@ -396,11 +386,11 @@ input, textarea, select,
   }, 8000);
 })();
 </script>
-<script defer src="assets/common.js?v=20261231ay"></script>
-<script defer src="assets/app.js?v=20261231ay"></script>
-<script defer src="assets/qrcode.js?v=20261231ay"></script>
-<script defer src="assets/maker.js?v=20261231ay"></script>
-<script defer src="assets/reader.js?v=20261231ay"></script>
-<script defer src="assets/app-ui.js?v=20261231ay"></script>
+<script defer src="assets/common.js?v=20261231az"></script>
+<script defer src="assets/app.js?v=20261231az"></script>
+<script defer src="assets/qrcode.js?v=20261231az"></script>
+<script defer src="assets/maker.js?v=20261231az"></script>
+<script defer src="assets/reader.js?v=20261231az"></script>
+<script defer src="assets/app-ui.js?v=20261231az"></script>
 </body>
 </html>

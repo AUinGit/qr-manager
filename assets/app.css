@@ -28,6 +28,9 @@ html, body { overscroll-behavior-x: none; }
 }
 #app-ui-root { display: contents; }
 
+/* Craft連携の結線先（素の要素）。設定の入口は右上の3点リーダー。 */
+.craft-wiring { display: none; }
+
 /* 起動中：背景だけ。全画面は実寸のまま見えなくして重ねる。
    display:noneにするとガラスが大きさ0で描かれてしまうため、
    visibilityで隠してレイアウトは保つ。 */
@@ -48,5 +51,6 @@ body.glass-on #index-plain { display: none !important; }
 @media print {
   /* 印刷は作成画面のシートだけ（maker.css側でも絞る） */
   #screen-index, #screen-reader { display: none !important; }
+  .craft-menu-btn { display: none !important; }
   .screen { overflow-x: visible; }
 }

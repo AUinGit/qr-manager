@@ -4,6 +4,7 @@
 import { memo, useEffect, useState } from 'react'
 
 import { GlassCard } from './components/liquid-glass/glass-card'
+import { CraftMenuButton } from './craft-menu'
 
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
@@ -47,6 +48,9 @@ export function IndexApp() {
   return (
     <>
       <main className="center-wrap">
+        <div className="-mb-4 flex w-full max-w-[560px] justify-end">
+          <CraftMenuButton />
+        </div>
         <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="soft-card border-transparent! dark:border-white/5! rounded-full! px-7 py-2.5">
           <h1 className="m-0 text-[28px] tracking-wide">QR管理</h1>
         </GlassCard>

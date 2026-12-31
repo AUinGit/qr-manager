@@ -125,32 +125,6 @@
       <input type="file" id="json-input" accept=".json,application/json" hidden>
     </div>
 
-    <h3>Craft連携</h3>
-    <p class="note">CraftのConnectionsタブでAPI接続を作り、ドキュメント「qr-manager データ」を選んで読み書き権限・APIキー方式にしてください。そのAPI URLとAPIキーを入れると、ドキュメント内のJSONコードブロックから読み込んだり、現在の登録データをそこへ書き込んで更新したりできます。API URLとAPIキーはこの端末のブラウザ内にだけ保存されます。</p>
-    <div id="craft-url-root"></div>
-    <label class="craft-field plain-only">API URL
-      <input class="field" id="craft-api-url" type="url" inputmode="url"
-             autocomplete="off" autocapitalize="off" spellcheck="false"
-             placeholder="https://connect.craft.do/links/…/api/v1">
-    </label>
-    <div id="craft-key-root"></div>
-    <label class="craft-field plain-only">APIキー
-      <input class="field" id="craft-api-key" type="password"
-             autocomplete="off" autocapitalize="off" spellcheck="false"
-             placeholder="APIキー">
-    </label>
-    <label class="craft-field">対象ドキュメント
-      <select class="field" id="craft-doc-select">
-        <option value="">自動（qr-manager データ）</option>
-      </select>
-    </label>
-    <div id="craft-actions-root"></div>
-    <div class="reader-actions craft-actions plain-only">
-      <button class="btn" id="craft-test" type="button">接続確認</button>
-      <button class="btn" id="craft-load" type="button">Craftから読み込む</button>
-      <button class="btn primary" id="craft-save" type="button">Craftへ書き込む</button>
-    </div>
-    <p class="status" id="craft-status" role="status" aria-live="polite">未接続。API URLとAPIキーを入れて「接続確認」を押してください。</p>
   </section>
 
   <datalist id="location-list"></datalist>
