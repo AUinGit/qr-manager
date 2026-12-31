@@ -265,9 +265,9 @@ const InputSection = memo(function InputSection({ cellLabel, cellValue, selectio
             placeholder="左上から順に追加（Enterで確定）"
             value={seq}
             clearable={false}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-              setSeq(e.target.value)
-              mirror('seq-input', e.target.value)
+            onValueChange={(next: string) => {
+              setSeq(next)
+              mirror('seq-input', next)
             }}
             onKeyDown={(e: React.KeyboardEvent) => {
               if (e.key === 'Enter') addSeq()
@@ -289,11 +289,12 @@ const InputSection = memo(function InputSection({ cellLabel, cellValue, selectio
             value={cell}
             clearable={false}
             onFocus={() => { cellFocus.current = true }}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-              setCell(e.target.value)
-              ;(e.target as HTMLInputElement).dataset.dirty = '1'
+            onValueChange={(next: string) => {
+              setCell(next)
+              const el = cellInputEl()
+              if (el) el.dataset.dirty = '1'
               const hidden = $('cell-input') as HTMLInputElement | null
-              if (hidden) { hidden.value = e.target.value; hidden.dataset.dirty = '1' }
+              if (hidden) { hidden.value = next; hidden.dataset.dirty = '1' }
             }}
             onKeyDown={(e: React.KeyboardEvent) => {
               if (e.key === 'Enter') { commitCell(); cellInputEl()?.blur() }
@@ -358,9 +359,9 @@ const RandomSection = memo(function RandomSection({ dark }: { dark: boolean }) {
               placeholder="個数"
               value={count}
               clearable={false}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                setCount(e.target.value)
-                mirror('random-count', e.target.value)
+              onValueChange={(next: string) => {
+                setCount(next)
+                mirror('random-count', next)
               }}
               onKeyDown={(e: React.KeyboardEvent) => {
                 if (e.key === 'Enter') click('random-issue')

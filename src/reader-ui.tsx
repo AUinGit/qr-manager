@@ -114,11 +114,14 @@ function MirrorInput({ id, label, placeholder, list, inputMode, maxLength, type 
       clearable={false}
       onFocus={() => { focused.current = true }}
       onBlur={() => { focused.current = false }}
-      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-        setValue(e.target.value)
+      // 公式の制御方法（value＋onValueChange）で受ける。onChangeだけだと
+      // 値の確定がReactの再描画後になり、⌘V等の変更操作が1回目に
+      // 戻されて2回必要になることがあった。
+      onValueChange={(next: string) => {
+        setValue(next)
         const el = $(id) as HTMLInputElement | null
         if (el) {
-          el.value = e.target.value
+          el.value = next
           el.dispatchEvent(new Event('input', { bubbles: true }))
         }
       }}
@@ -522,9 +525,9 @@ function DynamicInput({ input }: { input: HTMLInputElement }) {
         focused.current = false
         setValue((prev) => (prev === input.value ? prev : input.value))
       }}
-      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-        setValue(e.target.value)
-        input.value = e.target.value
+      onValueChange={(next: string) => {
+        setValue(next)
+        input.value = next
         input.dispatchEvent(new Event('input', { bubbles: true }))
       }}
     />

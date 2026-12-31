@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { GlassMenu, GlassMenuContent, GlassMenuTrigger } from './components/liquid-glass/glass-menu'
+import { GlassSelect } from './components/liquid-glass/glass-select'
 import {
   GlassButtonGroup as OfficialGlassButtonGroup,
   GlassButtonGroupItem as OfficialGlassButtonGroupItem,
@@ -31,13 +32,17 @@ const click = (id: string) => ($(id) as HTMLButtonElement | null)?.click()
 function MirrorInput({ id, label, placeholder, type }: {
   id: string; label: string; placeholder?: string; type?: string
 }) {
-  const [value, setValue] = useState(() => ($(id) as HTMLInputElement | null)?.value ?? '')
+  const inputRef = useRef<HTMLInputElement | null>(null)
   const focused = useRef(false)
   useEffect(() => {
     const el = $(id) as HTMLInputElement | null
     if (!el) return
     const onInput = () => {
-      if (!focused.current) setValue((prev) => (prev === el.value ? prev : el.value))
+      // 編集中は触らない。制御入力にすると⌘V等の変更操作が
+      // 再描画で戻され、2回必要になることがあったため非制御にする。
+      if (!focused.current && inputRef.current && inputRef.current.value !== el.value) {
+        inputRef.current.value = el.value
+      }
     }
     el.addEventListener('input', onInput)
     return () => el.removeEventListener('input', onInput)
@@ -45,14 +50,13 @@ function MirrorInput({ id, label, placeholder, type }: {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-sm font-medium">{label}</span>
-      <input className={PLAIN_FIELD}
+      <input ref={inputRef} className={PLAIN_FIELD}
         placeholder={placeholder}
         type={type}
-        value={value}
+        defaultValue={($(id) as HTMLInputElement | null)?.value ?? ''}
         onFocus={() => { focused.current = true }}
         onBlur={() => { focused.current = false }}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-          setValue(e.target.value)
           const el = $(id) as HTMLInputElement | null
           if (el) {
             el.value = e.target.value
@@ -94,22 +98,20 @@ function DocSelect() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium">対象ドキュメント</span>
-      <select className={PLAIN_FIELD} value={state.value}
-        onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-          const v = e.target.value
-          const el = $('craft-doc-select') as HTMLSelectElement | null
-          if (!el) return
-          el.value = v === AUTO_VALUE ? '' : v
-          el.dispatchEvent(new Event('change', { bubbles: true }))
-          setState(read())
-        }}>
-        {state.options.map((o) => (
-          <option key={o.value} value={o.value}>{o.label}</option>
-        ))}
-      </select>
-    </label>
+    <GlassSelect
+      label="対象ドキュメント"
+      className="w-full"
+      value={state.value}
+      options={state.options}
+      onValueChange={(v: string | null) => {
+        if (v === null) return
+        const el = $('craft-doc-select') as HTMLSelectElement | null
+        if (!el) return
+        el.value = v === AUTO_VALUE ? '' : v
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+        setState(read())
+      }}
+    />
   )
 }
 
