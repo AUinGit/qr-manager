@@ -9,7 +9,8 @@ import { createPortal } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 
-import { GlassButton } from './components/liquid-glass/glass-button'
+// ボタンは影を弱めた組み立て（公式GlassLayer＋optics）を使う。
+import { SoftGlassButton as GlassButton } from './soft-glass-button'
 import { GlassCard } from './components/liquid-glass/glass-card'
 import { GlassInput } from './components/liquid-glass/glass-input'
 import { Checkbox } from './components/liquid-glass/controls/Checkbox'
@@ -27,15 +28,18 @@ const PRIMARY_TINT = 1
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
 const itemSurface = (_dark: boolean) => 'hybrid' as const
-const HEADER_OPTICS = { mirror: 0, dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
+const HEADER_OPTICS = { mirror: 0, shadow: 0, dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
 const THIN_OPTICS = {
   rim: 0.65, rimWidth: 0.6, bevel: 0.7,
   borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
   inner: 0.2, reflection: 0.2, caustic: 0.2,
   // 縁が周囲を映すための絵の撮影を止める（部品ごとにページを歩く）
   mirror: 0,
+  shadow: 0,
   dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
+// 入力欄の公式既定の影は強い（shadow 1.74、softness 4.17、offset 1.82）。
+const INPUT_OPTICS = { ...THIN_OPTICS, shadow: 0.3, shadowSoftness: 0.8, shadowOffset: 0.5 }
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement | null
 const click = (id: string) => ($(id) as HTMLButtonElement | null)?.click()
@@ -97,7 +101,7 @@ function MirrorInput({ id, label, placeholder, list, inputMode, maxLength, type 
     return () => el.removeEventListener('input', onInput)
   }, [id])
   const input = (
-    <GlassInput surface={itemSurface(dark)} optics={THIN_OPTICS}
+    <GlassInput surface={itemSurface(dark)} optics={INPUT_OPTICS}
       size="md"
       className="w-full"
       placeholder={placeholder}
@@ -160,7 +164,7 @@ function Header() {
   const dark = useDark()
   return (
     <>
-      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-2 max-sm:px-3.5">
+      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="soft-card border-transparent! dark:border-white/5! flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-2 max-sm:px-3.5">
         <span className="text-[17px] font-bold tracking-wide whitespace-nowrap">QR読取</span>
         <span className="text-xs opacity-60 whitespace-nowrap max-sm:hidden">プリントの所在と期限の管理</span>
       </GlassCard>
@@ -502,7 +506,7 @@ function DynamicInput({ input }: { input: HTMLInputElement }) {
     return () => input.removeEventListener('input', onInput)
   }, [input])
   return (
-    <GlassInput surface={itemSurface(dark)} optics={THIN_OPTICS}
+    <GlassInput surface={itemSurface(dark)} optics={INPUT_OPTICS}
       size="md"
       className="w-full"
       placeholder={input.placeholder || undefined}
@@ -544,7 +548,7 @@ export function ReaderApp() {
       section.before(host)
       const r = createRoot(host)
       r.render(
-        <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! rounded-[18px]! p-0!">
+        <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="soft-card border-transparent! dark:border-white/5! rounded-[18px]! p-0!">
           <div ref={(el) => { if (el && section.parentElement !== el) el.appendChild(section) }} />
         </GlassCard>,
       )

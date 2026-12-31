@@ -15,7 +15,7 @@ import { build } from 'esbuild'
 // （reader.js内のjsQR読み込みクエリも合わせる）。
 // Service Workerのキャッシュ名と先読み一覧もこの版で生成される
 // ため、版を上げれば再読み込み時に新しい資産へ切り替わる。
-const VERSION = '20261231ak'
+const VERSION = '20261231al'
 
 const template = readFileSync('src/template.html', 'utf8')
 const screens = {

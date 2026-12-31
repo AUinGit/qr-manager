@@ -14,6 +14,7 @@ const THIN_OPTICS = {
   inner: 0.2, reflection: 0.2, caustic: 0.2,
   // 縁が周囲を映すための絵の撮影を止める（部品ごとにページを歩く）
   mirror: 0,
+  shadow: 0,
   dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
 function useDark(): boolean {
@@ -31,7 +32,7 @@ const Choice = memo(function Choice({ href, icon, name, desc, dark }: {
   href: string; icon: string; name: string; desc: string; dark: boolean
 }) {
   return (
-    <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="min-w-0 border-transparent! dark:border-white/5! rounded-[18px]! p-0!">
+    <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="soft-card min-w-0 border-transparent! dark:border-white/5! rounded-[18px]! p-0!">
       <a href={href} className="flex flex-col gap-2 px-6 py-7">
         <span aria-hidden="true" className="text-[30px] leading-none">{icon}</span>
         <span className="text-lg font-bold">{name}</span>
@@ -46,7 +47,7 @@ export function IndexApp() {
   return (
     <>
       <main className="center-wrap">
-        <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="border-transparent! dark:border-white/5! rounded-full! px-7 py-2.5">
+        <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="soft-card border-transparent! dark:border-white/5! rounded-full! px-7 py-2.5">
           <h1 className="m-0 text-[28px] tracking-wide">QR管理</h1>
         </GlassCard>
         <p className="lead">学習プリント用QRコードシールの作成と読み取り</p>

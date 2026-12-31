@@ -6,8 +6,8 @@ import { memo, useEffect, useRef, useState } from 'react'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 
 import { GlassAccordion, GlassAccordionContent, GlassAccordionItem, GlassAccordionTrigger } from './components/liquid-glass/glass-accordion'
-import { GlassButton } from './components/liquid-glass/glass-button'
-import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupText } from './components/liquid-glass/glass-button-group'
+// ボタンは影を弱めた組み立て（公式GlassLayer＋optics）を使う。
+import { SoftGlassButton as GlassButton, SoftGlassButtonGroup as GlassButtonGroup, SoftGlassButtonGroupItem as GlassButtonGroupItem, SoftGlassButtonGroupText as GlassButtonGroupText } from './soft-glass-button'
 import { GlassCard } from './components/liquid-glass/glass-card'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger } from './components/liquid-glass/glass-dialog'
 import { GlassInput } from './components/liquid-glass/glass-input'
@@ -27,7 +27,7 @@ const PRIMARY_TINT = 1
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
 const itemSurface = (_dark: boolean) => 'hybrid' as const
-const HEADER_OPTICS = { mirror: 0, dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
+const HEADER_OPTICS = { mirror: 0, shadow: 0, dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
 const IMPORT_OPTIONS = [{ value: 'append', label: '追加' }, { value: 'replace', label: '置き換え' }]
 const EC_OPTIONS = ['L', 'M', 'Q', 'H'].map((v) => ({ value: v, label: v }))
 const LEFT_DEFAULT = ['input', 'import']
@@ -38,8 +38,13 @@ const THIN_OPTICS = {
   inner: 0.2, reflection: 0.2, caustic: 0.2,
   // 縁が周囲を映すための絵の撮影を止める（部品ごとにページを歩く）
   mirror: 0,
+  // カード／アコーディオンのガラス自体は影なし（公式既定も0）。
+  shadow: 0,
   dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
+// 入力欄の公式既定の影は強い（shadow 1.74、softness 4.17、offset 1.82）。
+// 濁りになるため大きく弱める。
+const INPUT_OPTICS = { ...THIN_OPTICS, shadow: 0.3, shadowSoftness: 0.8, shadowOffset: 0.5 }
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement | null
 const click = (id: string) => ($(id) as HTMLButtonElement | null)?.click()
@@ -253,7 +258,7 @@ const InputSection = memo(function InputSection({ cellLabel, cellValue, selectio
       <Section value="input" title="入力">
         <div className="flex items-center gap-2">
           <div ref={seqWrap} className="min-w-0 flex-1">
-          <GlassInput surface={itemSurface(dark)} optics={THIN_OPTICS}
+          <GlassInput surface={itemSurface(dark)} optics={INPUT_OPTICS}
             size="md"
             className="w-full"
             placeholder="左上から順に追加（Enterで確定）"
@@ -276,7 +281,7 @@ const InputSection = memo(function InputSection({ cellLabel, cellValue, selectio
         <Field>
           <FieldLabel>{cellLabel || '選択中のマス'}</FieldLabel>
           <div ref={cellWrap}>
-          <GlassInput surface={itemSurface(dark)} optics={THIN_OPTICS}
+          <GlassInput surface={itemSurface(dark)} optics={INPUT_OPTICS}
             size="md"
             className="w-full"
             placeholder="シートのマスを選んで編集"
@@ -456,16 +461,16 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
 const Header = memo(function Header({ count, save }: { count: string; save: string }) {
   return (
     <>
-      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! header-card flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-0 max-sm:px-3.5">
+      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! soft-card header-card flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-0 max-sm:px-3.5">
         <span className="min-w-0 truncate text-[17px] font-bold tracking-wide whitespace-nowrap max-sm:text-[15px]">QRラベル作成</span>
         <span className="header-subtitle text-xs opacity-60 whitespace-nowrap max-sm:hidden">エーワン31555・20×20mm・70面</span>
       </GlassCard>
       <span className="flex-1" />
-      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! header-card flex items-center gap-3 rounded-full! px-5 py-2 text-[13px] max-sm:gap-0 max-sm:px-3">
+      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! soft-card header-card flex items-center gap-3 rounded-full! px-5 py-2 text-[13px] max-sm:gap-0 max-sm:px-3">
         <span className="min-w-0 truncate tabular-nums opacity-70 whitespace-nowrap">{count}</span>
         <span className="header-save text-xs opacity-60 whitespace-nowrap max-sm:hidden">{save}</span>
       </GlassCard>
-      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-3">
+      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! soft-card header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-3">
         <a className="min-w-0 truncate font-semibold whitespace-nowrap opacity-70 hover:opacity-100" href="index.html">← 選択へ戻る</a>
       </GlassCard>
     </>
