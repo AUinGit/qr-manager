@@ -924,10 +924,135 @@
     fill($("subject-list"), DEFAULT_SUBJECTS, data.subjects, "subject");
   }
 
-  // 一覧は内容が変わった側だけ組み直す。innerHTMLの差し替えは
-  // カード生成だけでなくガラス部品の置換（Reactルート・canvas生成）
-  // まで連鎖するため、検索入力のたびに両一覧を作り直すと重い。
+  // 一覧は項目ごとに同一性を保って差分更新する。以前は一覧全体を
+  // innerHTMLで差し替えていたため、1件外す・リセットする・検索する
+  // たびに残っている項目までDOMが作り直され、ボタン・入力欄の
+  // Liquid Glassが解除されて再度かかる（Reactルートとcanvasの
+  // 再生成）状態になっていた。内容が変わっていない項目はDOMに
+  // 一切触らず、変わった項目もガラスの付いたボタン・入力欄を
+  // 残したまま文字部分だけを書き換える。
   var renderCache = { tempKey: null, allKey: null };
+
+  function parseCardHtml(html) {
+    var tpl = document.createElement("template");
+    tpl.innerHTML = html;
+    return tpl.content.firstElementChild;
+  }
+
+  // ガラスの付いていない文字部分（名称・メタ・注釈）だけを差し替える
+  function syncCardSection(card, next, selector) {
+    var oldSec = card.querySelector(selector);
+    var nextSec = next.querySelector(selector);
+    if (oldSec && nextSec) {
+      if (oldSec.outerHTML !== nextSec.outerHTML) oldSec.replaceWith(nextSec);
+    } else if (nextSec) {
+      var actions = card.querySelector(".item-actions");
+      if (actions) card.insertBefore(nextSec, actions);
+      else card.appendChild(nextSec);
+    } else if (oldSec) {
+      oldSec.remove();
+    }
+  }
+
+  // ボタンの並びが同じなら素のボタンを残し、ラベルだけ書き換える。
+  // ガラス側はreader-uiが素のボタンの文字変化を追って同じ部品の
+  // まま表示を更新するので、効果は切れない。
+  function syncCardButtons(oldBox, nextBox) {
+    if (!oldBox || !nextBox) return false;
+    var oldBtns = oldBox.querySelectorAll("button.btn");
+    var nextBtns = nextBox.querySelectorAll("button.btn");
+    if (oldBtns.length !== nextBtns.length) return false;
+    for (var i = 0; i < oldBtns.length; i++) {
+      if (oldBtns[i].getAttribute("data-act") !==
+            nextBtns[i].getAttribute("data-act") ||
+          oldBtns[i].className !== nextBtns[i].className) return false;
+    }
+    for (var j = 0; j < oldBtns.length; j++) {
+      if (oldBtns[j].textContent !== nextBtns[j].textContent) {
+        oldBtns[j].textContent = nextBtns[j].textContent;
+      }
+      var where = nextBtns[j].getAttribute("data-where");
+      if (where && oldBtns[j].getAttribute("data-where") !== where) {
+        oldBtns[j].setAttribute("data-where", where);
+      }
+    }
+    return true;
+  }
+
+  function patchCard(card, html, oldHtml) {
+    var next = parseCardHtml(html);
+    if (!next) return;
+    syncCardSection(card, next, ".item-main");
+    syncCardSection(card, next, ".item-meta");
+    syncCardSection(card, next, ".item-note");
+
+    var oldActions = card.querySelector(".item-actions");
+    var nextActions = next.querySelector(".item-actions");
+    if (!syncCardButtons(oldActions, nextActions)) {
+      if (oldActions && nextActions) oldActions.replaceWith(nextActions);
+      else if (nextActions) card.appendChild(nextActions);
+      else if (oldActions) oldActions.remove();
+    }
+
+    var oldForm = card.querySelector(".edit-form");
+    var nextForm = next.querySelector(".edit-form");
+    if (oldForm && nextForm) {
+      // 編集フォームは残す。入力欄は、ユーザーが書き換えていない
+      // ものだけ新しい値へ寄せる（編集中の入力を消さない）。
+      var prev = oldHtml ? parseCardHtml(oldHtml) : null;
+      var prevForm = prev ? prev.querySelector(".edit-form") : null;
+      Array.prototype.forEach.call(
+        nextForm.querySelectorAll("input.field"), function (nextInput) {
+          var name = nextInput.getAttribute("name");
+          var input = oldForm.querySelector(
+            'input.field[name="' + name + '"]');
+          if (!input || input.value === nextInput.value) return;
+          var prevInput = prevForm ? prevForm.querySelector(
+            'input.field[name="' + name + '"]') : null;
+          if (prevInput && input.value !== prevInput.value) return;
+          input.value = nextInput.value;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+      syncCardButtons(oldForm, nextForm);
+    } else if (nextForm) {
+      card.appendChild(nextForm);
+    } else if (oldForm) {
+      oldForm.remove();
+    }
+  }
+
+  function renderList(listEl, ids, where) {
+    var existing = {};
+    Array.prototype.forEach.call(listEl.children, function (card) {
+      var id = card.getAttribute("data-id");
+      if (id != null && !existing[id]) existing[id] = card;
+    });
+    var keep = {};
+    ids.forEach(function (id) { keep[id] = true; });
+    // 消えた項目だけ外す。残る項目には触らない。
+    Object.keys(existing).forEach(function (id) {
+      if (!keep[id]) existing[id].remove();
+    });
+    var cursor = listEl.firstElementChild;
+    ids.forEach(function (id) {
+      var html = itemCardHtml(id, where);
+      var card = existing[id];
+      if (!card) {
+        card = parseCardHtml(html);
+        card._cardHtml = html;
+      } else if (card._cardHtml !== html) {
+        patchCard(card, html, card._cardHtml);
+        card._cardHtml = html;
+      }
+      // 並びが合っている項目は動かさない（移動自体がガラスの
+      // 再描画を招くため）。ずれているときだけ差し込む。
+      if (cursor === card) {
+        cursor = card.nextElementSibling;
+      } else {
+        listEl.insertBefore(card, cursor);
+      }
+    });
+  }
   function setTextIfChanged(id, text) {
     var el = $(id);
     if (el.textContent !== text) el.textContent = text;
@@ -944,7 +1069,7 @@
       (editingId && editingId.indexOf("temp:") === 0 ? editingId : "");
     if (renderCache.tempKey !== tempKey) {
       renderCache.tempKey = tempKey;
-      $("temp-list").innerHTML = tempIds.map(function (id) { return itemCardHtml(id, "temp"); }).join("");
+      renderList($("temp-list"), tempIds, "temp");
     }
 
     var query = $("search").value.trim().toLowerCase();
@@ -964,7 +1089,7 @@
         return a < b ? -1 : 1;
       });
       setHiddenIfChanged("all-empty", allIds.length > 0);
-      $("all-list").innerHTML = allIds.map(function (id) { return itemCardHtml(id, "all"); }).join("");
+      renderList($("all-list"), allIds, "all");
     }
     setTextIfChanged("all-count", Object.keys(data.items).length + "件");
     setTextIfChanged("all-empty", Object.keys(data.items).length === 0
@@ -1023,7 +1148,7 @@
     if (!jsQrPromise) {
       jsQrPromise = new Promise(function (resolve, reject) {
         var script = document.createElement("script");
-        script.src = "assets/jsqr.min.js?v=20261231ad";
+        script.src = "assets/jsqr.min.js?v=20261231ae";
         script.onload = function () { resolve(global.jsQR); };
         script.onerror = function () { jsQrPromise = null; reject(new Error("jsQRを読み込めませんでした")); };
         document.head.appendChild(script);

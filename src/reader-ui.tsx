@@ -209,6 +209,7 @@ function ManualRow() {
     素の要素は隠して残し、クリックと値はそちらへ流す。 */
 function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
   const roots = new Map<HTMLElement, Root>()
+  const cleanups = new Map<HTMLElement, () => void>()
   // 画面に近づいたものだけガラス化する。一覧が50件あるとボタンだけで
   // 100個近くあり、停止時の一覧反映で一斉に生成するとガラスエンジンが
   // 詰まって他のガラスまで空になる。画面外は素の要素のまま残し、
@@ -240,24 +241,37 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
       host.className = 'glass-host-inline'
       btn.after(host)
       btn.style.display = 'none'
-      const primary = btn.classList.contains('primary')
-      const danger = btn.classList.contains('danger')
       const r = createRoot(host)
       roots.set(host, r)
-      r.render(
-        <GlassButton surface={itemSurface(dark)}
-          size="sm"
-          material={primary ? 'tinted' : 'clear'}
-          className={
-            primary ? 'bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!'
-            : danger ? 'text-[#c0392b] dark:text-[#ff7a6b]'
-            : ''
-          }
-          onClick={() => btn.click()}
-        >
-          {btn.textContent ?? ''}
-        </GlassButton>,
-      )
+      // 項目は差分更新で残り続け、ラベルだけが変わることがある
+      // （編集⇄編集を閉じる、登録する→編集など）。同じReactルートへ
+      // 描き直してガラス部品自体は使い続ける。作り直すと効果が
+      // 解除されて再度かかる見え方になる。
+      const renderBtn = () => {
+        const primary = btn.classList.contains('primary')
+        const danger = btn.classList.contains('danger')
+        r.render(
+          <GlassButton surface={itemSurface(dark)}
+            size="sm"
+            material={primary ? 'tinted' : 'clear'}
+            className={
+              primary ? 'bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!'
+              : danger ? 'text-[#c0392b] dark:text-[#ff7a6b]'
+              : ''
+            }
+            onClick={() => btn.click()}
+          >
+            {btn.textContent ?? ''}
+          </GlassButton>,
+        )
+      }
+      renderBtn()
+      const labelMo = new MutationObserver(renderBtn)
+      labelMo.observe(btn, {
+        childList: true, characterData: true, subtree: true,
+        attributes: true, attributeFilter: ['class'],
+      })
+      cleanups.set(host, () => labelMo.disconnect())
     } else if (el instanceof HTMLInputElement) {
       const input = el
       input.dataset.glassDone = '1'
@@ -298,10 +312,16 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
       node.querySelectorAll<HTMLElement>('.glass-host-inline, .glass-host-block')
         .forEach((host) => hosts.push(host))
       hosts.forEach((host) => {
+        // 並び替えで移動しただけの項目は、通知が届く時点では
+        // 既に文書へ戻っている。その場合はガラスを解除しない。
+        if (host.isConnected) return
+        const cleanup = cleanups.get(host)
+        if (cleanup) { cleanup(); cleanups.delete(host) }
         const r = roots.get(host)
         if (r) { r.unmount(); roots.delete(host) }
       })
       const dropPending = (el: HTMLElement) => {
+        if (el.isConnected) return
         if (pending.delete(el)) io?.unobserve(el)
       }
       if (node.matches('button.btn, input.field')) dropPending(node)
@@ -330,6 +350,8 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
     io?.disconnect()
     pending.clear()
     frozenQueue.length = 0
+    cleanups.forEach((fn) => fn())
+    cleanups.clear()
     roots.forEach((r) => r.unmount())
     roots.clear()
   }
@@ -338,6 +360,18 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
 function DynamicInput({ input }: { input: HTMLInputElement }) {
   const dark = useDark()
   const [value, setValue] = useState(input.value)
+  const focused = useRef(false)
+  // 項目が差分更新で残ったまま値だけ変わることがある（一括変更など）。
+  // 素の欄の値を同じガラス入力欄へ写し、部品は作り直さない。
+  useEffect(() => {
+    const onInput = () => {
+      if (!focused.current) {
+        setValue((prev) => (prev === input.value ? prev : input.value))
+      }
+    }
+    input.addEventListener('input', onInput)
+    return () => input.removeEventListener('input', onInput)
+  }, [input])
   return (
     <GlassInput surface={itemSurface(dark)} optics={THIN_OPTICS}
       size="md"
@@ -348,6 +382,11 @@ function DynamicInput({ input }: { input: HTMLInputElement }) {
       maxLength={input.maxLength > 0 ? input.maxLength : undefined}
       value={value}
       clearable={false}
+      onFocus={() => { focused.current = true }}
+      onBlur={() => {
+        focused.current = false
+        setValue((prev) => (prev === input.value ? prev : input.value))
+      }}
       onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
         setValue(e.target.value)
         input.value = e.target.value
