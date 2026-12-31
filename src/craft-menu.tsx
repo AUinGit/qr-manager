@@ -152,9 +152,9 @@ export function CraftMenuButton() {
       <GlassDialogContent optics={THIN_OPTICS}>
         <GlassDialogTitle>Craft連携設定</GlassDialogTitle>
         <GlassDialogDescription>
-          CraftのAPI接続のAPI URLとAPIキーを入れると、ドキュメント内のJSONから読み込んだり、登録データを書き込んで更新したりできます。作成画面のランダム発行でも登録済みIDの除外に使います。API URLとAPIキーはこの端末のブラウザ内にだけ保存されます。
+          API URLとAPIキーはこの端末のブラウザ内にだけ保存されます。読み込み・書き込みと、ランダム発行の登録済み除外に使います。
         </GlassDialogDescription>
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
+        <div className="flex min-w-0 flex-col gap-2.5 overflow-hidden">
           <MirrorInput id="craft-api-url" label="API URL"
             placeholder="https://connect.craft.do/links/…/api/v1" type="url" />
           <MirrorInput id="craft-api-key" label="APIキー"
