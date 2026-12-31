@@ -164,7 +164,12 @@ export function CraftMenuButton() {
         <MirrorInput id="craft-api-key" label="APIキー"
           placeholder="APIキー" type="password" />
         <DocSelect />
-        <div className="flex flex-wrap items-center gap-2">
+        {/* 操作は行を分け、間隔を16px取る。公式エンジンは近い
+            ボタン同士を液体のように溶かし合わせる（COHESION、
+            隙間6px未満で始まる）。拡大中は中身が縮んで見かけの
+            隙間も縮むため、8px間隔だと拡大の途中でくっついた。
+            16pxなら縮んだ状態でも隙間が残る。 */}
+        <div className="flex flex-col items-start gap-4">
           <GlassButtonGroup size="md" aria-label="Craft連携の操作">
             <GlassButtonGroupItem onClick={() => click('craft-test')}>
               接続確認
@@ -174,8 +179,12 @@ export function CraftMenuButton() {
               Craftから読み込む
             </GlassButtonGroupItem>
           </GlassButtonGroup>
-          <GlassButton size="md" material="tinted"
-            className="bg-[#ffd60a] font-bold text-[#1a1400]"
+          {/* 主ボタンは他の画面と同じ指定。文字色は ! で固定する:
+              common.cssの button{color:inherit}（レイヤーなし）が
+              Tailwindの文字色（レイヤーあり）に勝ち、ダークの
+              ポップオーバー内では白文字になっていた。 */}
+          <GlassButton surface="liquid" tint={1} size="md" material="tinted"
+            className="bg-[#ffd60a] font-bold text-[#1a1400]! shadow-none!"
             onClick={() => click('craft-save')}>
             Craftへ書き込む
           </GlassButton>
