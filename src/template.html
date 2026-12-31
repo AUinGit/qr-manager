@@ -29,10 +29,12 @@
 <style>
 /* スマホ臨界CSS（作成画面）：外部CSSのキャッシュずれでも崩れないよう内蔵 */
 @media (max-width: 760px) {
-  html[data-screen="maker"], html[data-screen="maker"] body { overflow-x: hidden !important; }
+  html, body, .screen { overflow-x: hidden !important; overflow-x: clip !important; }
+  body { touch-action: pan-y pinch-zoom; }
+  html[data-screen="maker"], html[data-screen="maker"] body { overflow-x: hidden !important; overflow-x: clip !important; }
   #screen-maker .app-header { flex-wrap: nowrap !important; gap: 6px !important; }
   #screen-maker .header-subtitle, #screen-maker .header-save { display: none !important; }
-  #screen-maker .header-card { flex: none !important; min-width: 0 !important; white-space: nowrap !important; }
+  #screen-maker .header-card { flex: 0 1 auto !important; min-width: 0 !important; white-space: nowrap !important; }
   #screen-maker .layout { flex-direction: column !important; }
   #screen-maker .sidebar { width: 100% !important; grid-template-columns: minmax(0,1fr) !important; }
   #screen-maker #bottom-root { position: static !important; margin-top: 10px !important; }

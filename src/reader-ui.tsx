@@ -175,13 +175,13 @@ function ScanActions() {
           背景色はインラインでも指定し、色取得の対象を確実にする。 */}
       <GlassButton surface={itemSurface(dark)}
         key={label || 'カメラを起動'}
-        size="lg" material="tinted" className="camera-stop-btn flex-1 bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!"
+        size="lg" material="tinted" className="camera-stop-btn min-w-0 flex-1 bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!"
         style={{ backgroundColor: AMBER }}
         onClick={() => click('toggle-camera')}
       >
         {label || 'カメラを起動'}
       </GlassButton>
-      <GlassButton surface={itemSurface(dark)} size="lg" className="flex-1" onClick={() => click('pick-images')}>
+      <GlassButton surface={itemSurface(dark)} size="lg" className="min-w-0 flex-1" onClick={() => click('pick-images')}>
         画像から読み取る
       </GlassButton>
     </div>
@@ -423,8 +423,8 @@ export function ReaderApp() {
       </Portal>
       <Portal id="data-actions-root">
         <div className="flex flex-wrap gap-2.5">
-          <GlassButton surface={itemSurface(dark)} size="md" className="flex-1" onClick={() => click('export-json')}>JSONに書き出す</GlassButton>
-          <GlassButton surface={itemSurface(dark)} size="md" className="flex-1" onClick={() => click('pick-json')}>JSONを読み込む</GlassButton>
+          <GlassButton surface={itemSurface(dark)} size="md" className="min-w-0 flex-1" onClick={() => click('export-json')}>JSONに書き出す</GlassButton>
+          <GlassButton surface={itemSurface(dark)} size="md" className="min-w-0 flex-1" onClick={() => click('pick-json')}>JSONを読み込む</GlassButton>
         </div>
       </Portal>
     </>

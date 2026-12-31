@@ -48,6 +48,12 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+/* 横スクロールは出さない（ガラスcanvasの張り出し対策はapp.cssの
+   .screen側でも行う）。clipはスクロール容器を作らない。 */
+html, body {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
 html { background-color: var(--bg); }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans",
@@ -85,7 +91,8 @@ button.touch-none { touch-action: none; }
 }
 .app-header .title { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
 .app-header .subtitle { font-size: 12px; color: var(--muted); }
-.app-header .spacer { flex: 1; }
+.app-header { min-width: 0; max-width: 100%; }
+.app-header .spacer { flex: 1; min-width: 0; }
 .back-link {
   font-size: 13px;
   color: var(--muted);
@@ -98,6 +105,7 @@ button.touch-none { touch-action: none; }
 
 /* ボタン（共通） */
 .btn {
+  max-width: 100%;
   border: none;
   background: var(--surface);
   color: var(--text);
@@ -117,6 +125,8 @@ button.touch-none { touch-action: none; }
 /* 入力欄（共通） */
 .field {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   border: none;
   background: var(--surface-sunken);
   border-radius: var(--radius-control);
@@ -128,6 +138,8 @@ select.field { appearance: none; }
 
 /* index / reader 用の中央レイアウト */
 .center-wrap {
+  width: 100%;
+  min-width: 0;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -137,14 +149,15 @@ select.field { appearance: none; }
   padding: 32px 20px;
 }
 .center-wrap h1 { font-size: 28px; margin: 0; letter-spacing: 0.02em; }
-.center-wrap .lead { color: var(--muted); font-size: 14px; margin: -16px 0 0; }
+.center-wrap .lead { color: var(--muted); font-size: 14px; margin: -16px 0 0; max-width: 100%; text-align: center; overflow-wrap: break-word; }
 .choice-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 16px;
   width: min(560px, 100%);
 }
 .choice-card {
+  min-width: 0;
   background: var(--surface);
   border-radius: var(--radius-tile);
   box-shadow: var(--shadow);
@@ -157,7 +170,8 @@ select.field { appearance: none; }
 .choice-card:hover { transform: translateY(-2px); }
 .choice-card .icon { font-size: 30px; line-height: 1; }
 .choice-card .name { font-size: 18px; font-weight: 700; }
-.choice-card .desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+.choice-card .desc { font-size: 13px; color: var(--muted); line-height: 1.6; overflow-wrap: break-word; }
 @media print {
+  html, body { overflow-x: visible; }
   body { background: #ffffff; }
 }

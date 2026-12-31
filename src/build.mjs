@@ -13,7 +13,7 @@ import { build } from 'esbuild'
 
 // キャッシュ対策の版。資産を変えたらここを上げる
 // （reader.js内のjsQR読み込みクエリも合わせる）。
-const VERSION = '20261231aa'
+const VERSION = '20261231ab'
 
 const template = readFileSync('src/template.html', 'utf8')
 const screens = {

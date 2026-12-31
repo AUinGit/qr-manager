@@ -6,6 +6,26 @@
 
 /* 画面の出し分け（切り替えは表示だけ。状態は保持される） */
 .screen[hidden] { display: none !important; }
+/* 公式ガラスのcanvasは要素の外へ張り出す（hybrid面は左右27px以上、
+   スライダーは45px、スイッチは28px）。画面端に近い部品ではその分が
+   画面外へ出て、横スクロールと横揺れの原因になる。画面の幅で切り、
+   はみ出しをスクロール可能領域に入れない。overflow-x: clipは
+   スクロール容器を作らないため、縦スクロールや固定配置の
+   ダイアログには影響しない。 */
+.screen {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+html, body { overscroll-behavior-x: none; }
+@media (max-width: 760px) {
+  /* スマホでは横方向のドラッグでページを揺らさない。縦スクロールと
+     ピンチズームは残す。スライダー（touch-pan-y）とスイッチ
+     （touch-none）は部品側の指定と交わるためドラッグはそのまま効く。
+     makerのページ送りはホイール操作なので影響しない。 */
+  body { touch-action: pan-y pinch-zoom; }
+}
 #app-ui-root { display: contents; }
 
 /* 起動中：背景だけ。全画面は実寸のまま見えなくして重ねる。
@@ -28,4 +48,5 @@ body.glass-on #index-plain { display: none !important; }
 @media print {
   /* 印刷は作成画面のシートだけ（maker.css側でも絞る） */
   #screen-index, #screen-reader { display: none !important; }
+  .screen { overflow-x: visible; }
 }

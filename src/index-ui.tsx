@@ -31,7 +31,7 @@ const Choice = memo(function Choice({ href, icon, name, desc, dark }: {
   href: string; icon: string; name: string; desc: string; dark: boolean
 }) {
   return (
-    <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="border-transparent! dark:border-white/5! rounded-[18px]! p-0!">
+    <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="min-w-0 border-transparent! dark:border-white/5! rounded-[18px]! p-0!">
       <a href={href} className="flex flex-col gap-2 px-6 py-7">
         <span aria-hidden="true" className="text-[30px] leading-none">{icon}</span>
         <span className="text-lg font-bold">{name}</span>

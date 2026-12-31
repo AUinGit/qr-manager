@@ -450,16 +450,16 @@ const Header = memo(function Header({ count, save }: { count: string; save: stri
   return (
     <>
       <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! header-card flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-0 max-sm:px-3.5">
-        <span className="text-[17px] font-bold tracking-wide whitespace-nowrap max-sm:text-[15px]">QRラベル作成</span>
+        <span className="min-w-0 truncate text-[17px] font-bold tracking-wide whitespace-nowrap max-sm:text-[15px]">QRラベル作成</span>
         <span className="header-subtitle text-xs opacity-60 whitespace-nowrap max-sm:hidden">エーワン31555・20×20mm・70面</span>
       </GlassCard>
       <span className="flex-1" />
       <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! header-card flex items-center gap-3 rounded-full! px-5 py-2 text-[13px] max-sm:gap-0 max-sm:px-3">
-        <span className="tabular-nums opacity-70 whitespace-nowrap">{count}</span>
+        <span className="min-w-0 truncate tabular-nums opacity-70 whitespace-nowrap">{count}</span>
         <span className="header-save text-xs opacity-60 whitespace-nowrap max-sm:hidden">{save}</span>
       </GlassCard>
       <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-3">
-        <a className="font-semibold whitespace-nowrap opacity-70 hover:opacity-100" href="index.html">← 選択へ戻る</a>
+        <a className="min-w-0 truncate font-semibold whitespace-nowrap opacity-70 hover:opacity-100" href="index.html">← 選択へ戻る</a>
       </GlassCard>
     </>
   )
