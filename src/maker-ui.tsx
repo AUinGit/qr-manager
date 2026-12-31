@@ -16,7 +16,11 @@ import { GlassTabs } from './components/liquid-glass/glass-tabs'
 import { RangeSlider } from './components/liquid-glass/controls/RangeSlider'
 import { Switch } from './components/liquid-glass/controls/Switch'
 
-const AMBER = '#f5b301'
+const AMBER = '#ffbe0b'
+// ボタンはliquid＋白（ダークでは黒）の被覆を濃くする。hybridの面は
+// 背後の暖色を彩度1.2倍で拾い、黄ばんで濁って見えた。被覆0.8で
+// 背景の色の広がりは縁に残しつつ、面は澄んだ白寄りにする。
+const BUTTON_TINT = 0.8
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
 const itemSurface = (_dark: boolean) => 'hybrid' as const
@@ -262,7 +266,7 @@ const InputSection = memo(function InputSection({ cellLabel, cellValue, selectio
             }}
           />
           </div>
-          <GlassButton surface={itemSurface(dark)} size="md" material="tinted" className="bg-[#f5b301]/85 text-[#1a1400] shadow-none!" onClick={addSeq}>
+          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" material="tinted" className="bg-[#ffbe0b] text-[#1a1400] shadow-none!" onClick={addSeq}>
             追加
           </GlassButton>
         </div>
@@ -307,14 +311,14 @@ const ImportSection = memo(function ImportSection({ importMode, comma, dark }: {
             aria-label="取り込み方"
             size="md"
             className="min-w-0 flex-1 basis-40 [&>button]:flex-1"
-            highlightClassName="bg-[#f5b301] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
+            highlightClassName="bg-[#ffbe0b] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
             value={importMode || 'append'}
             onValueChange={(v: string) => {
               document.querySelector<HTMLButtonElement>(`#import-mode button[data-value="${v}"]`)?.click()
             }}
             options={IMPORT_OPTIONS}
           />
-          <GlassButton surface={itemSurface(dark)} size="md" className="border-transparent! shadow-none! max-sm:min-h-10 max-sm:flex-1" onClick={() => click('paste-import')}>貼り付けを取り込む</GlassButton>
+          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="border-transparent! shadow-none! max-sm:min-h-10 max-sm:flex-1" onClick={() => click('paste-import')}>貼り付けを取り込む</GlassButton>
         </div>
         <Switch
           size="md" theme={theme} color={AMBER} labelSide="left"
@@ -349,7 +353,7 @@ const QrSection = memo(function QrSection({ size, sizeText, ec, version, version
             aria-label="誤り訂正レベル"
             size="md"
             className="w-full [&>button]:flex-1"
-            highlightClassName="bg-[#f5b301] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
+            highlightClassName="bg-[#ffbe0b] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
             value={ec || 'L'}
             onValueChange={(v: string) => {
               document.querySelector<HTMLButtonElement>(`#ec-segmented button[data-value="${v}"]`)?.click()
@@ -473,22 +477,22 @@ const BottomBar = memo(function BottomBar({ page, selection, prevDis, nextDis, u
   return (
     <div className="bottom-bar-wrap flex max-w-full flex-col items-center gap-1.5">
       <div className="bottom-groups flex max-w-full flex-wrap items-center justify-center gap-2 max-sm:gap-1.5" role="group" aria-label="ページと書き出し">
-        <GlassButtonGroup surface={itemSurface(dark)} size="md" material="clear" className="max-sm:p-0!" aria-label="ページ">
+        <GlassButtonGroup surface="liquid" tint={BUTTON_TINT} size="md" material="clear" className="max-sm:p-0!" aria-label="ページ">
           <GlassButtonGroupItem aria-label="前のページ" disabled={prevDis} onClick={() => click('prev-page')}>←</GlassButtonGroupItem>
           <GlassButtonGroupText className="min-w-[64px] justify-center tabular-nums">{page}</GlassButtonGroupText>
           <GlassButtonGroupItem aria-label="次のページ" disabled={nextDis} onClick={() => click('next-page')}>→</GlassButtonGroupItem>
         </GlassButtonGroup>
-        <GlassButtonGroup surface={itemSurface(dark)} size="md" material="clear" className="max-sm:p-0!" aria-label="編集">
+        <GlassButtonGroup surface="liquid" tint={BUTTON_TINT} size="md" material="clear" className="max-sm:p-0!" aria-label="編集">
           <GlassButtonGroupItem disabled={undoDis} onClick={() => click('undo-btn')}>取り消し</GlassButtonGroupItem>
           <GlassButtonGroupItem disabled={redoDis} onClick={() => click('redo-btn')}>やり直し</GlassButtonGroupItem>
           <GlassButtonGroupItem className="text-[#c0392b] dark:text-[#ff7a6b]" onClick={() => click('delete-btn')}>削除</GlassButtonGroupItem>
         </GlassButtonGroup>
-        <GlassButtonGroup surface={itemSurface(dark)} size="md" material="clear" className="max-sm:p-0!" aria-label="書き出し">
+        <GlassButtonGroup surface="liquid" tint={BUTTON_TINT} size="md" material="clear" className="max-sm:p-0!" aria-label="書き出し">
           <GlassButtonGroupItem onClick={() => click('export-pdf')}>PDF</GlassButtonGroupItem>
           <GlassButtonGroupItem onClick={() => click('export-png')}>PNG</GlassButtonGroupItem>
           <GlassButtonGroupItem onClick={() => click('export-jpeg')}>JPEG</GlassButtonGroupItem>
         </GlassButtonGroup>
-        <GlassButtonGroup surface={itemSurface(dark)} size="md" material="tinted" className="bg-[#f5b301]/85 text-[#1a1400] shadow-none! max-sm:p-0!" aria-label="プリント">
+        <GlassButtonGroup surface="liquid" tint={BUTTON_TINT} size="md" material="tinted" className="bg-[#ffbe0b] text-[#1a1400] shadow-none! max-sm:p-0!" aria-label="プリント">
           <GlassButtonGroupItem className="font-bold" onClick={() => click('print-btn')}>プリント</GlassButtonGroupItem>
         </GlassButtonGroup>
       </div>

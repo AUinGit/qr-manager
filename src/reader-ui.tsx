@@ -14,7 +14,11 @@ import { GlassCard } from './components/liquid-glass/glass-card'
 import { GlassInput } from './components/liquid-glass/glass-input'
 import { Checkbox } from './components/liquid-glass/controls/Checkbox'
 
-const AMBER = '#f5b301'
+const AMBER = '#ffbe0b'
+// ボタンはliquid＋白（ダークでは黒）の被覆を濃くする。hybridの面は
+// 背後の暖色を彩度1.2倍で拾い、黄ばんで濁って見えた。被覆0.8で
+// 背景の色の広がりは縁に残しつつ、面は澄んだ白寄りにする。
+const BUTTON_TINT = 0.8
 // 項目の縁を細くする指定。hybridは縁の光が強いので、ライトではfrostedにし、
 // ダークでは縁の線が出ないhybridのままにする（frostedはダークで線が出る）。
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
@@ -158,7 +162,7 @@ function Header() {
         <span className="text-xs opacity-60 whitespace-nowrap max-sm:hidden">プリントの所在と期限の管理</span>
       </GlassCard>
       <span className="flex-1" />
-      <GlassButton surface={itemSurface(dark)} asChild size="md" className="max-sm:px-3.5">
+      <GlassButton surface="liquid" tint={BUTTON_TINT} asChild size="md" className="max-sm:px-3.5">
         <a href="index.html" className="font-semibold whitespace-nowrap">← 選択へ戻る</a>
       </GlassButton>
     </>
@@ -173,15 +177,15 @@ function ScanActions() {
       {/* ラベル切り替え（起動⇄停止）で作り直す。使い回すと、停止後に
           tintedガラスの色取得が戻らずアクセントカラーが消えることがある。
           背景色はインラインでも指定し、色取得の対象を確実にする。 */}
-      <GlassButton surface={itemSurface(dark)}
+      <GlassButton surface="liquid" tint={BUTTON_TINT}
         key={label || 'カメラを起動'}
-        size="lg" material="tinted" className="camera-stop-btn min-w-0 flex-1 bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!"
+        size="lg" material="tinted" className="camera-stop-btn min-w-0 flex-1 bg-[#ffbe0b] font-bold text-[#1a1400] shadow-none!"
         style={{ backgroundColor: AMBER }}
         onClick={() => click('toggle-camera')}
       >
         {label || 'カメラを起動'}
       </GlassButton>
-      <GlassButton surface={itemSurface(dark)} size="lg" className="min-w-0 flex-1" onClick={() => click('pick-images')}>
+      <GlassButton surface="liquid" tint={BUTTON_TINT} size="lg" className="min-w-0 flex-1" onClick={() => click('pick-images')}>
         画像から読み取る
       </GlassButton>
     </div>
@@ -195,7 +199,7 @@ function ManualRow() {
       <div className="min-w-0 flex-1">
         <MirrorInput id="manual-id" placeholder="IDを手入力（英数字）" />
       </div>
-      <GlassButton surface={itemSurface(dark)}
+      <GlassButton surface="liquid" tint={BUTTON_TINT}
         size="md"
         onClick={() => ($('manual-form') as HTMLFormElement | null)?.requestSubmit()}
       >
@@ -315,11 +319,11 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
           const primary = btn.classList.contains('primary')
           const danger = btn.classList.contains('danger')
           r.render(
-            <GlassButton surface={itemSurface(dark)}
+            <GlassButton surface="liquid" tint={BUTTON_TINT}
               size="sm"
               material={primary ? 'tinted' : 'clear'}
               className={
-                primary ? 'bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!'
+                primary ? 'bg-[#ffbe0b] font-bold text-[#1a1400] shadow-none!'
                 : danger ? 'text-[#c0392b] dark:text-[#ff7a6b]'
                 : ''
               }
@@ -556,7 +560,7 @@ export function ReaderApp() {
       <Portal id="scan-actions-root"><ScanActions /></Portal>
       <Portal id="manual-root"><ManualRow /></Portal>
       <Portal id="reset-root">
-        <GlassButton surface={itemSurface(dark)} size="sm" className="text-[#c0392b] dark:text-[#ff7a6b]" onClick={() => click('reset-temp')}>
+        <GlassButton surface="liquid" tint={BUTTON_TINT} size="sm" className="text-[#c0392b] dark:text-[#ff7a6b]" onClick={() => click('reset-temp')}>
           リセット
         </GlassButton>
       </Portal>
@@ -572,8 +576,8 @@ export function ReaderApp() {
         </div>
       </Portal>
       <Portal id="bulk-submit-root">
-        <GlassButton surface={itemSurface(dark)}
-          size="lg" material="tinted" className="w-full bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!"
+        <GlassButton surface="liquid" tint={BUTTON_TINT}
+          size="lg" material="tinted" className="w-full bg-[#ffbe0b] font-bold text-[#1a1400] shadow-none!"
           onClick={() => ($('bulk-form') as HTMLFormElement | null)?.requestSubmit()}
         >
           一時リストの全件に適用
@@ -584,8 +588,8 @@ export function ReaderApp() {
       </Portal>
       <Portal id="data-actions-root">
         <div className="flex flex-wrap gap-2.5">
-          <GlassButton surface={itemSurface(dark)} size="md" className="min-w-0 flex-1" onClick={() => click('export-json')}>JSONに書き出す</GlassButton>
-          <GlassButton surface={itemSurface(dark)} size="md" className="min-w-0 flex-1" onClick={() => click('pick-json')}>JSONを読み込む</GlassButton>
+          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-1" onClick={() => click('export-json')}>JSONに書き出す</GlassButton>
+          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-1" onClick={() => click('pick-json')}>JSONを読み込む</GlassButton>
         </div>
       </Portal>
       <Portal id="craft-url-root">
@@ -596,10 +600,10 @@ export function ReaderApp() {
       </Portal>
       <Portal id="craft-actions-root">
         <div className="flex flex-wrap gap-2.5">
-          <GlassButton surface={itemSurface(dark)} size="md" className="min-w-0 flex-1" onClick={() => click('craft-test')}>接続確認</GlassButton>
-          <GlassButton surface={itemSurface(dark)} size="md" className="min-w-0 flex-1" onClick={() => click('craft-load')}>Craftから読み込む</GlassButton>
-          <GlassButton surface={itemSurface(dark)}
-            size="md" material="tinted" className="min-w-0 flex-1 bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!"
+          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-1" onClick={() => click('craft-test')}>接続確認</GlassButton>
+          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-1" onClick={() => click('craft-load')}>Craftから読み込む</GlassButton>
+          <GlassButton surface="liquid" tint={BUTTON_TINT}
+            size="md" material="tinted" className="min-w-0 flex-1 bg-[#ffbe0b] font-bold text-[#1a1400] shadow-none!"
             onClick={() => click('craft-save')}
           >
             Craftへ書き込む
