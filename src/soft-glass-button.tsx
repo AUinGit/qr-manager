@@ -62,9 +62,13 @@ const sizes: Record<Size, string> = {
   lg: 'h-12 gap-2 px-6 text-[15px] [&_svg]:size-[18px]',
 }
 // ガラスが描かれる前（WebGL2なしでは常時）の見た目。影は付けない。
+// 面色はパネル・入力欄と同じ暖色系に統一する。公式エンジンは
+// --glass-tint を面の色として読むため、ダークで既定の黒い面に
+// ならず、茶色いパネルと色が合う（ライトは面色 #fbf6ea、
+// ダークは面色より一段明るい暖色 #3a2f1e）。
 const fallback: Record<GlassMaterial, string> = {
   clear:
-    'border border-black/10 bg-white/60 text-neutral-900 backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
+    'border border-black/10 bg-[#fbf6ea]/70 text-neutral-900 backdrop-blur-md [--glass-tint:#fbf6ea] dark:border-white/10 dark:bg-[#3a2f1e]/85 dark:text-white dark:[--glass-tint:#3a2f1e] data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
   tinted: '',
 }
 
@@ -164,6 +168,19 @@ export function SoftGlassButtonGroupItem({ children, className = '', type = 'but
     <ToolbarButton type={type} className={`${classes} ${className}`} {...rest}>
       <GlassSwap>{children}</GlassSwap>
     </ToolbarButton>
+  )
+}
+
+// 公式GlassButtonGroupSeparatorと同じ細い区切り線（項目の高さの半分）。
+export function SoftGlassButtonGroupSeparator({ className = '' }: { className?: string }) {
+  const { size } = useContext(GroupContext)
+  const heights: Record<Size, string> = { sm: 'h-3.5', md: 'h-4', lg: 'h-5' }
+  return (
+    <span
+      role="separator"
+      aria-hidden
+      className={`mx-0.5 w-px shrink-0 self-center bg-current/15 ${heights[size]} ${className}`}
+    />
   )
 }
 

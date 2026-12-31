@@ -8,7 +8,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 
 // ボタンは影を弱めた組み立て（公式GlassLayer＋optics）を使う。
-import { SoftGlassButton as GlassButton } from './soft-glass-button'
+import {
+  SoftGlassButton as GlassButton,
+  SoftGlassButtonGroup as GlassButtonGroup,
+  SoftGlassButtonGroupItem as GlassButtonGroupItem,
+  SoftGlassButtonGroupSeparator as GlassButtonGroupSeparator,
+} from './soft-glass-button'
 import {
   GlassDialog, GlassDialogClose, GlassDialogContent,
   GlassDialogDescription, GlassDialogFooter, GlassDialogTitle,
@@ -160,22 +165,25 @@ export function CraftMenuButton() {
           <MirrorInput id="craft-api-key" label="APIキー"
             placeholder="APIキー" type="password" />
           <DocSelect />
-          <div className="flex flex-wrap gap-2.5">
-            {/* スマホ幅では3つ並ぶと文字がはみ出すため、文字が収まる
-                幅（9rem）を下限にして折り返す。 */}
-            <GlassButton surface="liquid" tint={BUTTON_TINT} size="md"
-              className="min-w-0 flex-[1_1_9rem] max-sm:px-3 max-sm:text-[13px]"
-              onClick={() => click('craft-test')}>
-              接続確認
-            </GlassButton>
-            <GlassButton surface="liquid" tint={BUTTON_TINT} size="md"
-              className="min-w-0 flex-[1_1_9rem] max-sm:px-3 max-sm:text-[13px]"
-              onClick={() => click('craft-load')}>
-              Craftから読み込む
-            </GlassButton>
+          {/* 操作は公式Button Groupの形に寄せる。接続確認と読み込みは
+              1つのガラスの体に区切り線でまとめ、書き込み（主ボタン）は
+              別に立てる。スマホ幅では折り返し、文字ははみ出さない。 */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <GlassButtonGroup surface="liquid" tint={BUTTON_TINT} size="md"
+              aria-label="Craft連携の操作">
+              <GlassButtonGroupItem className="max-sm:px-2.5 max-sm:text-[13px]"
+                onClick={() => click('craft-test')}>
+                接続確認
+              </GlassButtonGroupItem>
+              <GlassButtonGroupSeparator />
+              <GlassButtonGroupItem className="max-sm:px-2.5 max-sm:text-[13px]"
+                onClick={() => click('craft-load')}>
+                Craftから読み込む
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
             <GlassButton surface="liquid" tint={PRIMARY_TINT}
               size="md" material="tinted"
-              className="min-w-0 flex-[1_1_9rem] bg-[#ffd60a] font-bold text-[#1a1400] shadow-none! max-sm:px-3 max-sm:text-[13px]"
+              className="bg-[#ffd60a] font-bold text-[#1a1400] shadow-none! max-sm:px-3 max-sm:text-[13px]"
               onClick={() => click('craft-save')}>
               Craftへ書き込む
             </GlassButton>
