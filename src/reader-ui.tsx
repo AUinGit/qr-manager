@@ -588,6 +588,24 @@ export function ReaderApp() {
           <GlassButton surface={itemSurface(dark)} size="md" className="min-w-0 flex-1" onClick={() => click('pick-json')}>JSONを読み込む</GlassButton>
         </div>
       </Portal>
+      <Portal id="craft-url-root">
+        <MirrorInput id="craft-api-url" label="API URL" placeholder="https://connect.craft.do/links/…/api/v1" type="url" />
+      </Portal>
+      <Portal id="craft-key-root">
+        <MirrorInput id="craft-api-key" label="APIキー" placeholder="APIキー" type="password" />
+      </Portal>
+      <Portal id="craft-actions-root">
+        <div className="flex flex-wrap gap-2.5">
+          <GlassButton surface={itemSurface(dark)} size="md" className="min-w-0 flex-1" onClick={() => click('craft-test')}>接続確認</GlassButton>
+          <GlassButton surface={itemSurface(dark)} size="md" className="min-w-0 flex-1" onClick={() => click('craft-load')}>Craftから読み込む</GlassButton>
+          <GlassButton surface={itemSurface(dark)}
+            size="md" material="tinted" className="min-w-0 flex-1 bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!"
+            onClick={() => click('craft-save')}
+          >
+            Craftへ書き込む
+          </GlassButton>
+        </div>
+      </Portal>
     </>
   )
 }

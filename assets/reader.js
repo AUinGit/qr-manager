@@ -140,6 +140,264 @@
   }
 
 
+  /* ---------- Craft連携（純粋ロジック＋API呼び出し） ----------
+   * CraftのAPI接続（Connectionsタブで作成）のURL
+   * https://connect.craft.do/links/<LINK_ID>/api/v1 へ、
+   * Authorization: Bearer <APIキー> で呼ぶ。
+   * 対象ドキュメント「qr-manager データ」のJSONコードブロックを
+   * 正本とし、読み込みは既存JSONインポートと同じ合算・上書き、
+   * 書き込みはコードブロックだけの更新（他のブロックは消さない）。 */
+
+  var CRAFT_DOC_TITLE = "qr-manager データ";
+
+  function normalizeCraftApiUrl(raw) {
+    var value = typeof raw === "string" ? raw.trim() : "";
+    if (!value) throw new Error("API URLを入力してください。");
+    var url;
+    try { url = new URL(value); } catch (e) {
+      throw new Error("API URLの形式が違います: " + value);
+    }
+    var isLocal = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+    if (url.protocol !== "https:" && !(isLocal && url.protocol === "http:")) {
+      throw new Error("API URLは https:// で始まるものを入力してください。");
+    }
+    var path = url.pathname.replace(/\/+$/, "");
+    // 末尾にエンドポイントまで貼られた場合は土台へ戻す
+    path = path.replace(/\/(documents|blocks|connection)$/, "");
+    return url.origin + path;
+  }
+
+  function craftDocumentsFromPayload(payload) {
+    var list = null;
+    if (Array.isArray(payload)) list = payload;
+    else if (payload && Array.isArray(payload.documents)) list = payload.documents;
+    else if (payload && Array.isArray(payload.data)) list = payload.data;
+    else if (payload && Array.isArray(payload.items)) list = payload.items;
+    if (!list) return [];
+    return list.map(function (doc) {
+      if (!doc || typeof doc !== "object") return null;
+      var id = doc.id || doc.documentId || doc.rootBlockId || "";
+      var title = doc.title || doc.name || "";
+      return id ? { id: String(id), title: String(title || id) } : null;
+    }).filter(Boolean);
+  }
+
+  // 対象ドキュメントの決定: 明示選択 → 題名一致 → 1件だけならそれ。
+  // 決められなければ null（画面で選んでもらう）。
+  function chooseCraftDocument(documents, selectedId) {
+    if (selectedId) {
+      var picked = documents.filter(function (d) { return d.id === selectedId; })[0];
+      if (picked) return picked;
+    }
+    var titled = documents.filter(function (d) { return d.title === CRAFT_DOC_TITLE; })[0];
+    if (titled) return titled;
+    if (documents.length === 1) return documents[0];
+    return null;
+  }
+
+  function flattenCraftBlocks(payload) {
+    var out = [];
+    var seen = new Set();
+    function walk(node) {
+      if (!node || typeof node !== "object" || seen.has(node)) return;
+      seen.add(node);
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (node.id || node.type || node.markdown || node.rawCode) out.push(node);
+      ["content", "children", "blocks", "data"].forEach(function (key) {
+        if (node[key] && typeof node[key] === "object") walk(node[key]);
+      });
+    }
+    walk(payload);
+    return out;
+  }
+
+  function craftBlockText(block) {
+    if (!block) return "";
+    if (typeof block.rawCode === "string") return block.rawCode;
+    if (typeof block.markdown === "string") return block.markdown;
+    if (typeof block.text === "string") return block.text;
+    if (typeof block.content === "string") return block.content;
+    return "";
+  }
+
+  function extractJsonText(text) {
+    if (typeof text !== "string") return null;
+    var fenced = text.match(/```(?:json)?\s*\n?([\s\S]*?)```/i);
+    if (fenced) return fenced[1].trim();
+    var trimmed = text.trim();
+    return trimmed.charAt(0) === "{" ? trimmed : null;
+  }
+
+  // {"items": {...}} 形式（初期状態）も取り込めるよう配列へそろえる
+  function normalizeCraftParsed(parsed) {
+    if (!parsed || typeof parsed !== "object") return null;
+    if (Array.isArray(parsed.items)) return parsed;
+    if (parsed.items && typeof parsed.items === "object") {
+      var items = Object.keys(parsed.items).map(function (id) {
+        var item = parsed.items[id] || {};
+        if (!item.id) item = Object.assign({}, item, { id: id });
+        return item;
+      });
+      return Object.assign({}, parsed, { items: items });
+    }
+    return null;
+  }
+
+  function craftCodeBlockCandidates(payload) {
+    return flattenCraftBlocks(payload).filter(function (block) {
+      var type = String(block.type || "").toLowerCase();
+      var language = String(block.language || "").toLowerCase();
+      return type.indexOf("code") !== -1 || language === "json" ||
+        extractJsonText(craftBlockText(block)) !== null;
+    });
+  }
+
+  function parseCraftDataPayload(payload) {
+    var candidates = craftCodeBlockCandidates(payload);
+    for (var i = 0; i < candidates.length; i++) {
+      var jsonText = extractJsonText(craftBlockText(candidates[i]));
+      if (!jsonText) continue;
+      var parsed;
+      try { parsed = JSON.parse(jsonText); } catch (e) { continue; }
+      var normalized = normalizeCraftParsed(parsed);
+      if (normalized) return normalized;
+    }
+    throw new Error("対象ドキュメントにJSONコードブロックが見つかりませんでした。");
+  }
+
+  function findCraftCodeBlock(payload) {
+    var candidates = craftCodeBlockCandidates(payload);
+    for (var i = 0; i < candidates.length; i++) {
+      var jsonText = extractJsonText(craftBlockText(candidates[i]));
+      if (!jsonText) continue;
+      try {
+        if (normalizeCraftParsed(JSON.parse(jsonText))) return candidates[i];
+      } catch (e) { /* 次の候補へ */ }
+    }
+    return candidates.filter(function (b) { return b.id; })[0] || null;
+  }
+
+  function craftCodeMarkdown(jsonText) {
+    return "```json\n" + jsonText + "\n```";
+  }
+
+  function createCraftClient(options) {
+    var base = normalizeCraftApiUrl(options && options.apiUrl);
+    var apiKey = options && options.apiKey ? String(options.apiKey).trim() : "";
+    var fetchFn = (options && options.fetchFn) ||
+      (typeof fetch === "function" ? fetch : null);
+    if (!fetchFn) throw new Error("このブラウザでは fetch が使えません。");
+
+    function request(path, init) {
+      var headers = { "Accept": "application/json" };
+      if (apiKey) headers["Authorization"] = "Bearer " + apiKey;
+      if (init && init.body) headers["Content-Type"] = "application/json";
+      return Promise.resolve()
+        .then(function () {
+          return fetchFn(base + path, Object.assign({}, init, { headers: headers }));
+        })
+        .catch(function (err) {
+          throw new Error("Craftへ接続できませんでした（" +
+            (err && err.name ? err.name + ": " : "") +
+            (err && err.message ? err.message : err) +
+            "）。ブラウザから直接呼べない（CORS等）可能性があります。");
+        })
+        .then(function (res) {
+          return Promise.resolve(res.text()).then(function (text) {
+            if (!res.ok) {
+              throw new Error("Craft APIエラー " + res.status +
+                (text ? ": " + text.slice(0, 300) : ""));
+            }
+            if (!text) return null;
+            try { return JSON.parse(text); } catch (e) { return text; }
+          });
+        });
+    }
+
+    function listDocuments() {
+      return request("/documents").then(craftDocumentsFromPayload);
+    }
+
+    function resolveDocument(selectedId) {
+      return listDocuments().then(function (documents) {
+        var doc = chooseCraftDocument(documents, selectedId);
+        return { documents: documents, document: doc };
+      });
+    }
+
+    function requireDocument(selectedId) {
+      return resolveDocument(selectedId).then(function (resolved) {
+        if (!resolved.document) {
+          throw new Error(resolved.documents.length
+            ? "対象ドキュメントが決められませんでした。「" + CRAFT_DOC_TITLE +
+              "」が見つからないため、一覧から選んでください。"
+            : "API接続の対象ドキュメントがありません。Craft側の接続設定を確認してください。");
+        }
+        return resolved;
+      });
+    }
+
+    function getBlocks(documentId) {
+      return request("/blocks?id=" + encodeURIComponent(documentId));
+    }
+
+    return {
+      base: base,
+      listDocuments: listDocuments,
+      resolveDocument: resolveDocument,
+      // 接続確認: 一覧取得と対象決定まで
+      test: function (selectedId) { return resolveDocument(selectedId); },
+      load: function (selectedId) {
+        return requireDocument(selectedId).then(function (resolved) {
+          return getBlocks(resolved.document.id).then(function (payload) {
+            return {
+              documents: resolved.documents,
+              document: resolved.document,
+              parsed: parseCraftDataPayload(payload)
+            };
+          });
+        });
+      },
+      save: function (selectedId, payloadObject) {
+        var jsonText = JSON.stringify(payloadObject, null, 2);
+        return requireDocument(selectedId).then(function (resolved) {
+          return getBlocks(resolved.document.id).then(function (payload) {
+            var existing = findCraftCodeBlock(payload);
+            var done = function (updated) {
+              return {
+                documents: resolved.documents,
+                document: resolved.document,
+                updated: updated
+              };
+            };
+            if (existing && existing.id) {
+              return request("/blocks", {
+                method: "PUT",
+                body: JSON.stringify({
+                  blocks: [{
+                    id: existing.id,
+                    type: "code",
+                    language: "json",
+                    rawCode: jsonText,
+                    markdown: craftCodeMarkdown(jsonText)
+                  }]
+                })
+              }).then(function () { return done(true); });
+            }
+            return request("/blocks", {
+              method: "POST",
+              body: JSON.stringify({
+                markdown: craftCodeMarkdown(jsonText),
+                position: { position: "end", pageId: resolved.document.id }
+              })
+            }).then(function () { return done(false); });
+          });
+        });
+      }
+    };
+  }
+
+
   // ImageData から全QRを位置付きで取り出す。
   // jsQR は1枚に複数QRが写ると1個も読めないことがあるため、
   // 全体に加えて重なり付きの正方形タイル（辺 = 短辺/k、半分ずつずらす）を
@@ -557,6 +815,13 @@
     applyBulk: applyBulk,
     exportData: exportData,
     importData: importData,
+    CRAFT_DOC_TITLE: CRAFT_DOC_TITLE,
+    normalizeCraftApiUrl: normalizeCraftApiUrl,
+    craftDocumentsFromPayload: craftDocumentsFromPayload,
+    chooseCraftDocument: chooseCraftDocument,
+    parseCraftDataPayload: parseCraftDataPayload,
+    findCraftCodeBlock: findCraftCodeBlock,
+    createCraftClient: createCraftClient,
     decodeImageData: decodeImageData,
     decodeImageDataCandidates: decodeImageDataCandidates,
     decodeImageDataLocated: decodeImageDataLocated,
@@ -1148,7 +1413,7 @@
     if (!jsQrPromise) {
       jsQrPromise = new Promise(function (resolve, reject) {
         var script = document.createElement("script");
-        script.src = "assets/jsqr.min.js?v=20261231ah";
+        script.src = "assets/jsqr.min.js?v=20261231ai";
         script.onload = function () { resolve(global.jsQR); };
         script.onerror = function () { jsQrPromise = null; reject(new Error("jsQRを読み込めませんでした")); };
         document.head.appendChild(script);
@@ -1866,6 +2131,135 @@
       });
     });
 
+  });
+
+  /* ----- Craft連携 -----
+   * API URLとAPIキーはこの端末のlocalStorageにだけ保存する
+   * （公開リポジトリには入れない）。読み込みは既存JSONインポートと
+   * 同じ合算・上書き、書き込みはコードブロックだけの更新。 */
+  safeInit("Craft連携", function () {
+    var CRAFT_KEY = "qr-manager-craft-v1";
+    var urlEl = $("craft-api-url");
+    var keyEl = $("craft-api-key");
+    var selectEl = $("craft-doc-select");
+    var statusCraftEl = $("craft-status");
+    if (!urlEl || !keyEl || !selectEl || !statusCraftEl) return;
+    var busy = false;
+
+    function loadSettings() {
+      try {
+        var parsed = JSON.parse(localStorage.getItem(CRAFT_KEY) || "{}");
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (e) { return {}; }
+    }
+    function saveSettings() {
+      try {
+        localStorage.setItem(CRAFT_KEY, JSON.stringify({
+          apiUrl: urlEl.value.trim(),
+          apiKey: keyEl.value.trim(),
+          documentId: selectEl.value || ""
+        }));
+      } catch (e) { /* 保存失敗は黙る */ }
+    }
+    var settings = loadSettings();
+    if (settings.apiUrl) urlEl.value = settings.apiUrl;
+    if (settings.apiKey) keyEl.value = settings.apiKey;
+    if (settings.documentId) {
+      var opt = document.createElement("option");
+      opt.value = settings.documentId;
+      opt.textContent = "保存済みの対象ドキュメント";
+      selectEl.appendChild(opt);
+      selectEl.value = settings.documentId;
+    }
+    if (settings.apiUrl) {
+      statusCraftEl.textContent = "保存済みの接続先があります。「接続確認」で対象ドキュメントを確認できます。";
+    }
+    [urlEl, keyEl].forEach(function (el) {
+      el.addEventListener("input", saveSettings);
+    });
+    selectEl.addEventListener("change", saveSettings);
+
+    function setCraftStatus(message) {
+      statusCraftEl.textContent = message;
+    }
+    function populateDocuments(documents, selectedId) {
+      var current = selectedId || selectEl.value;
+      selectEl.innerHTML = "";
+      var auto = document.createElement("option");
+      auto.value = "";
+      auto.textContent = "自動（" + CRAFT_DOC_TITLE + "）";
+      selectEl.appendChild(auto);
+      documents.forEach(function (doc) {
+        var option = document.createElement("option");
+        option.value = doc.id;
+        option.textContent = doc.title;
+        selectEl.appendChild(option);
+      });
+      var chosen = chooseCraftDocument(documents, current);
+      selectEl.value = chosen ? chosen.id : "";
+      saveSettings();
+      return chosen;
+    }
+    function client() {
+      return createCraftClient({ apiUrl: urlEl.value, apiKey: keyEl.value });
+    }
+    function run(label, action) {
+      if (busy) return;
+      busy = true;
+      saveSettings();
+      setCraftStatus(label + "中…");
+      Promise.resolve()
+        .then(action)
+        .catch(function (err) {
+          setCraftStatus(label + "できませんでした：" +
+            (err && err.message ? err.message : err));
+        })
+        .then(function () { busy = false; });
+    }
+
+    $("craft-test").addEventListener("click", function () {
+      run("接続確認", function () {
+        return client().test(selectEl.value).then(function (resolved) {
+          var chosen = populateDocuments(resolved.documents, selectEl.value);
+          setCraftStatus(chosen
+            ? "接続できました。対象は「" + chosen.title + "」です（" +
+              resolved.documents.length + "件中）。"
+            : "接続できました。対象ドキュメントを選んでください（" +
+              resolved.documents.length + "件）。");
+        });
+      });
+    });
+
+    $("craft-load").addEventListener("click", function () {
+      run("Craftから読み込み", function () {
+        return client().load(selectEl.value).then(function (result) {
+          populateDocuments(result.documents, result.document.id);
+          var imported = importData(data, result.parsed);
+          saveData();
+          render();
+          var message = "Craftから読み込みました（「" + result.document.title +
+            "」）：新規" + imported.added + "件、上書き" + imported.updated +
+            "件、除外" + imported.skipped + "件。";
+          setCraftStatus(message);
+          setStatus(message);
+        });
+      });
+    });
+
+    $("craft-save").addEventListener("click", function () {
+      run("Craftへ書き込み", function () {
+        var payload = exportData(data);
+        return client().save(selectEl.value, payload).then(function (result) {
+          populateDocuments(result.documents, result.document.id);
+          var message = "Craftへ書き込みました（「" + result.document.title +
+            "」、" + payload.items.length + "件、" +
+            (result.updated ? "既存コードブロックを更新" : "コードブロックを追加") +
+            "）。";
+          setCraftStatus(message);
+          setStatus(message);
+        });
+      });
+    });
   });
 
   safeInit("一覧の表示", render);
