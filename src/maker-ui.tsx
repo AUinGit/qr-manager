@@ -22,7 +22,7 @@ const AMBER = '#f5b301'
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
 const itemSurface = (_dark: boolean) => 'hybrid' as const
-const HEADER_OPTICS = { dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
+const HEADER_OPTICS = { mirror: 0, dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
 const IMPORT_OPTIONS = [{ value: 'append', label: '追加' }, { value: 'replace', label: '置き換え' }]
 const EC_OPTIONS = ['L', 'M', 'Q', 'H'].map((v) => ({ value: v, label: v }))
 const LEFT_DEFAULT = ['input', 'import']
@@ -31,6 +31,8 @@ const THIN_OPTICS = {
   rim: 0.65, rimWidth: 0.6, bevel: 0.7,
   borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
   inner: 0.2, reflection: 0.2, caustic: 0.2,
+  // 縁が周囲を映すための絵の撮影を止める（部品ごとにページを歩く）
+  mirror: 0,
   dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
 
@@ -310,7 +312,7 @@ const ImportSection = memo(function ImportSection({ importMode, comma, dark }: {
           size="md" theme={theme} color={AMBER} labelSide="left"
           label="カンマも区切りにする"
           checked={comma}
-          onChange={() => click('comma-switch')}
+          onChange={(next) => { if (next !== comma) click('comma-switch') }}
         />
         <p className="note">改行がある場合は改行を優先し、カンマは文字列の一部として扱います。</p>
       </Section>
@@ -383,13 +385,13 @@ const OrderSection = memo(function OrderSection({ direction, directionOpts, numb
           size="md" theme={theme} color={AMBER} labelSide="left"
           label="プレビューに番号"
           checked={numbers}
-          onChange={() => click('numbers-switch')}
+          onChange={(next) => { if (next !== numbers) click('numbers-switch') }}
         />
         <Switch
           size="md" theme={theme} color={AMBER} labelSide="left"
           label="書き出しにラベル枠"
           checked={frames}
-          onChange={() => click('frames-switch')}
+          onChange={(next) => { if (next !== frames) click('frames-switch') }}
         />
         <p className="note">矢印キーで選択を移動（長押しで連続移動）、Deleteで削除。取り消しは⌘Z／Ctrl+Z。</p>
         <GlassDialog alert>

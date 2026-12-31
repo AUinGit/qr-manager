@@ -21,11 +21,13 @@ const AMBER = '#f5b301'
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
 const itemSurface = (_dark: boolean) => 'hybrid' as const
-const HEADER_OPTICS = { dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
+const HEADER_OPTICS = { mirror: 0, dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
 const THIN_OPTICS = {
   rim: 0.65, rimWidth: 0.6, bevel: 0.7,
   borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
   inner: 0.2, reflection: 0.2, caustic: 0.2,
+  // 縁が周囲を映すための絵の撮影を止める（部品ごとにページを歩く）
+  mirror: 0,
   dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
 
@@ -222,7 +224,7 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
           pending.delete(el)
           if (el.isConnected) enhanceOne(el)
         }
-      }, { rootMargin: '800px 0px' })
+      }, { rootMargin: '240px 0px' })
     : null
   const queue = (el: HTMLElement) => {
     if (!io) { enhanceOne(el); return }

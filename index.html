@@ -4,18 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QR管理</title>
-<link rel="stylesheet" href="assets/common.css?v=20261231x">
-<link rel="stylesheet" href="assets/glass.css?v=20261231x">
-<link rel="prefetch" href="assets/maker-ui.js?v=20261231x">
-<link rel="prefetch" href="assets/reader-ui.js?v=20261231x">
-<link rel="prefetch" href="assets/maker.js?v=20261231x">
-<link rel="prefetch" href="assets/reader.js?v=20261231x">
-<link rel="prefetch" href="assets/jsqr.min.js?v=20261231x">
-<link rel="prefetch" href="assets/qrcode.js?v=20261231x">
-<link rel="prefetch" href="assets/maker.css?v=20261231x">
-<link rel="prefetch" href="assets/reader.css?v=20261231x">
+<link rel="stylesheet" href="assets/common.css?v=20261231y">
+<link rel="preload" as="script" fetchpriority="high" href="assets/index-ui.js?v=20261231y">
+<link rel="stylesheet" href="assets/glass.css?v=20261231y">
 </head>
-<body>
+<body data-prefetch="assets/maker-ui.js?v=20261231y assets/reader-ui.js?v=20261231y assets/maker.js?v=20261231y assets/reader.js?v=20261231y assets/jsqr.min.js?v=20261231y assets/qrcode.js?v=20261231y assets/maker.css?v=20261231y assets/reader.css?v=20261231y">
 <div id="index-ui-root"></div>
 <main class="center-wrap" id="index-plain">
   <h1>QR管理</h1>
@@ -33,6 +26,7 @@
     </a>
   </nav>
 </main>
-<script defer src="assets/index-ui.js?v=20261231x"></script>
+<script defer src="assets/common.js?v=20261231y"></script>
+<script defer src="assets/index-ui.js?v=20261231y"></script>
 </body>
 </html>

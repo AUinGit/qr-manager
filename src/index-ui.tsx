@@ -14,6 +14,8 @@ const THIN_OPTICS = {
   rim: 0.65, rimWidth: 0.6, bevel: 0.7,
   borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
   inner: 0.2, reflection: 0.2, caustic: 0.2,
+  // 縁が周囲を映すための絵の撮影を止める（部品ごとにページを歩く）
+  mirror: 0,
   dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
 function useDark(): boolean {

@@ -11,12 +11,14 @@
   /* 背景は白に寄せすぎない。アンバーを軸に暖色と淡いオリーブの
      広がりを置き、ガラスの縁で屈折と色の変化が見えるようにする。 */
   --bg: #f1e7d3;
+  /* 広がりは1画面分のタイルの中で収まる形にし、縦に繰り返す。
+     背景を画面に固定すると、スクロールの
+     たびに全面が描き直され、ガラスも背後の絵を取り直すため重い。 */
   --bg-image:
-    radial-gradient(60rem 40rem at 8% -10%, rgba(245, 179, 1, 0.40), rgba(245, 179, 1, 0) 70%),
-    radial-gradient(50rem 36rem at 105% 12%, rgba(255, 122, 61, 0.28), rgba(255, 122, 61, 0) 70%),
-    radial-gradient(55rem 42rem at 85% 108%, rgba(146, 168, 105, 0.32), rgba(146, 168, 105, 0) 70%),
-    radial-gradient(40rem 30rem at 0% 95%, rgba(255, 205, 92, 0.34), rgba(255, 205, 92, 0) 70%),
-    linear-gradient(160deg, #f7efdd 0%, #eee0c6 55%, #e9dfc9 100%);
+    radial-gradient(55dvh 34dvh at 8% 26%, rgba(245, 179, 1, 0.40), rgba(245, 179, 1, 0) 70%),
+    radial-gradient(48dvh 30dvh at 104% 58%, rgba(255, 122, 61, 0.28), rgba(255, 122, 61, 0) 70%),
+    radial-gradient(42dvh 26dvh at 76% 80%, rgba(146, 168, 105, 0.30), rgba(146, 168, 105, 0) 70%),
+    linear-gradient(180deg, #f7efdd 0%, #eee0c6 50%, #f7efdd 100%);
   --surface: #fbf6ea;
   --surface-sunken: #eadfc8;
   --text: #1c1a15;
@@ -31,11 +33,10 @@
     --accent-bright: #ffc61a;
     --bg: #17130d;
     --bg-image:
-      radial-gradient(60rem 40rem at 8% -10%, rgba(245, 179, 1, 0.30), rgba(245, 179, 1, 0) 70%),
-      radial-gradient(50rem 36rem at 105% 12%, rgba(255, 122, 61, 0.20), rgba(255, 122, 61, 0) 70%),
-      radial-gradient(55rem 42rem at 85% 108%, rgba(120, 145, 82, 0.24), rgba(120, 145, 82, 0) 70%),
-      radial-gradient(40rem 30rem at 0% 95%, rgba(255, 198, 26, 0.16), rgba(255, 198, 26, 0) 70%),
-      linear-gradient(160deg, #201a11 0%, #191410 55%, #141109 100%);
+      radial-gradient(55dvh 34dvh at 8% 26%, rgba(245, 179, 1, 0.30), rgba(245, 179, 1, 0) 70%),
+      radial-gradient(48dvh 30dvh at 104% 58%, rgba(255, 122, 61, 0.20), rgba(255, 122, 61, 0) 70%),
+      radial-gradient(42dvh 26dvh at 76% 80%, rgba(120, 145, 82, 0.22), rgba(120, 145, 82, 0) 70%),
+      linear-gradient(180deg, #201a11 0%, #191410 50%, #201a11 100%);
     --surface: #262017;
     --surface-sunken: #1e1912;
     --text: #f2efe4;
@@ -53,14 +54,23 @@ body {
     "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   background-color: var(--bg);
   background-image: var(--bg-image);
-  /* 色の広がりを画面に固定し、スクロールしてもガラスの下で色が変わる */
-  background-attachment: fixed;
+  /* 1画面分を縦に繰り返し、ページと一緒にスクロールさせる。
+     固定にするとスクロールごとに全面再描画＋ガラスの背後の
+     絵の取り直しが走る（公式エンジンは固定背景を「勝手に動く
+     もの」として扱い、乗り物の最適化が効かない）。 */
+  background-size: 100% 100dvh;
+  background-repeat: repeat-y;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* 公式スイッチは touch-none でドラッグを受けるが、Tailwindの層付き
+   ユーティリティは層なしの上の button 指定に負ける。スマホでは
+   ブラウザが横ドラッグをスクロールとして奪い、pointercancelで
+   ドラッグが切れてタップだけになる（PCのマウスでは起きない）。 */
+button.touch-none { touch-action: none; }
 :focus-visible {
   outline: 1px solid var(--accent);
   outline-offset: 2px;
