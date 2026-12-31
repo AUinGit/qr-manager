@@ -135,7 +135,7 @@ function CraftStatus() {
     return () => mo.disconnect()
   }, [])
   return (
-    <p className="m-0 min-h-[1.4em] text-[13px] leading-relaxed opacity-80 [overflow-wrap:anywhere]"
+    <p className="m-0 min-h-[2.8em] text-[13px] leading-relaxed opacity-80 [overflow-wrap:anywhere]"
       role="status" aria-live="polite">
       {text}
     </p>
@@ -148,8 +148,14 @@ export function CraftMenuButton() {
     // 短いフォームは公式Popover。3点リーダーのボタン自体が
     // 広がって設定の面になり、外側タップや「閉じる」で戻る。
     <GlassPopover open={open} onOpenChange={setOpen}>
+      {/* data-glass-fill: トリガーの面色を広がった面が引き継ぐ公式の
+          仕組み（tintedなButton Groupが使うもの）。これがないと
+          ダークの面は公式既定の灰色（PANEL_DARK #333）になり、
+          周りの暖色いパネルと合わなかった。面色はパネルと同じ
+          ライト #fbf6ea／ダーク #3d2f1d にする。 */}
       <GlassPopoverTrigger
-        className="craft-menu-btn h-10! w-10 px-0! text-lg leading-none"
+        data-glass-fill=""
+        className="craft-menu-btn h-10! w-10 bg-[#fbf6ea] px-0! text-lg leading-none dark:bg-[#3d2f1d]"
         aria-label="Craft連携設定" title="Craft連携設定">
         …
       </GlassPopoverTrigger>
@@ -164,32 +170,37 @@ export function CraftMenuButton() {
         <MirrorInput id="craft-api-key" label="APIキー"
           placeholder="APIキー" type="password" />
         <DocSelect />
-        {/* 操作は行を分け、間隔を16px取る。公式エンジンは近い
-            ボタン同士を液体のように溶かし合わせる（COHESION、
-            隙間6px未満で始まる）。拡大中は中身が縮んで見かけの
-            隙間も縮むため、8px間隔だと拡大の途中でくっついた。
-            16pxなら縮んだ状態でも隙間が残る。 */}
-        <div className="flex flex-col items-start gap-4">
-          <GlassButtonGroup size="md" aria-label="Craft連携の操作">
-            <GlassButtonGroupItem onClick={() => click('craft-test')}>
-              接続確認
-            </GlassButtonGroupItem>
-            <GlassButtonGroupSeparator />
-            <GlassButtonGroupItem onClick={() => click('craft-load')}>
-              Craftから読み込む
-            </GlassButtonGroupItem>
-          </GlassButtonGroup>
-          {/* 主ボタンは他の画面と同じ指定。文字色は ! で固定する:
-              common.cssの button{color:inherit}（レイヤーなし）が
-              Tailwindの文字色（レイヤーあり）に勝ち、ダークの
-              ポップオーバー内では白文字になっていた。 */}
-          <GlassButton surface="liquid" tint={1} size="md" material="tinted"
-            className="bg-[#ffd60a] font-bold text-[#1a1400]! shadow-none!"
-            onClick={() => click('craft-save')}>
-            Craftへ書き込む
-          </GlassButton>
-        </div>
+        {/* 操作グループと書き込みボタンの間には状態表示を挟む。
+            公式エンジンは近いボタン同士を液体のように溶かし合わせる
+            （COHESION）。溶け合いは画面上の隙間が soft 未満で始まり、
+            soft = min(max(1.2 × 高さ40px × 縮小率, 2), 6)px。
+            拡大中は中身が縮小率 ky で縮むため画面上の隙間も
+            レイアウト上の隙間 × ky になる。ky ≧ 0.125 では soft = 6
+            なのでレイアウト上の隙間が 6 / ky（最大48px）以上、
+            ky < 0.125 では soft = 48ky なので隙間48px以上で
+            溶け合わない。16px間隔では ky < 0.375 の間くっついた。
+            状態表示（最低2行36.4px）と前後の余白12pxずつで
+            隙間は60.4px以上になり、見える縮小率ではくっつかない。 */}
+        <GlassButtonGroup size="md" aria-label="Craft連携の操作"
+          className="self-start">
+          <GlassButtonGroupItem onClick={() => click('craft-test')}>
+            接続確認
+          </GlassButtonGroupItem>
+          <GlassButtonGroupSeparator />
+          <GlassButtonGroupItem onClick={() => click('craft-load')}>
+            Craftから読み込む
+          </GlassButtonGroupItem>
+        </GlassButtonGroup>
         <CraftStatus />
+        {/* 主ボタンは他の画面と同じ指定で横幅いっぱい。文字色は ! で
+            固定する: common.cssの button{color:inherit}（レイヤーなし）
+            がTailwindの文字色（レイヤーあり）に勝ち、ダークの
+            ポップオーバー内では白文字になっていた。 */}
+        <GlassButton surface="liquid" tint={1} size="md" material="tinted"
+          className="w-full bg-[#ffd60a] font-bold text-[#1a1400]! shadow-none!"
+          onClick={() => click('craft-save')}>
+          Craftへ書き込む
+        </GlassButton>
         <GlassPopoverClose className="w-full">閉じる</GlassPopoverClose>
       </GlassPopoverContent>
     </GlassPopover>
