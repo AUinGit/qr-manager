@@ -13,7 +13,9 @@ import { build } from 'esbuild'
 
 // キャッシュ対策の版。資産を変えたらここを上げる
 // （reader.js内のjsQR読み込みクエリも合わせる）。
-const VERSION = '20261231ab'
+// Service Workerのキャッシュ名と先読み一覧もこの版で生成される
+// ため、版を上げれば再読み込み時に新しい資産へ切り替わる。
+const VERSION = '20261231ac'
 
 const template = readFileSync('src/template.html', 'utf8')
 const screens = {
@@ -57,4 +59,33 @@ execFileSync('node_modules/.bin/tailwindcss', [
   '--minify',
 ], { stdio: 'inherit' })
 
-console.log('done: index.html, maker.html, reader.html, assets/app-ui.js, assets/glass.css')
+// Service Worker: HTML・CSS・JS（公式Liquid Glass含む）を版付きで
+// 先読みキャッシュし、再読み込み時はキャッシュから即開く。
+// 版が変わると sw.js の中身とキャッシュ名が変わり、新しい資産を
+// 丸ごと先読みしてから古いキャッシュを消す（混在・固定なし）。
+const precache = [
+  './',
+  'index.html',
+  'maker.html',
+  'reader.html',
+  ...[
+    'assets/common.css',
+    'assets/glass.css',
+    'assets/maker.css',
+    'assets/reader.css',
+    'assets/app.css',
+    'assets/common.js',
+    'assets/app.js',
+    'assets/qrcode.js',
+    'assets/maker.js',
+    'assets/reader.js',
+    'assets/app-ui.js',
+    'assets/jsqr.min.js',
+  ].map((asset) => `${asset}?v=${VERSION}`),
+]
+const serviceWorker = readFileSync('src/service-worker.js', 'utf8')
+  .replaceAll('{{V}}', VERSION)
+  .replaceAll('{{ASSETS}}', JSON.stringify(precache, null, 2))
+writeFileSync('sw.js', serviceWorker)
+
+console.log('done: index.html, maker.html, reader.html, assets/app-ui.js, assets/glass.css, sw.js')

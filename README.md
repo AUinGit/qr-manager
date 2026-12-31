@@ -29,3 +29,16 @@
 再ビルドは `bun install && bun run build`。
 
 公開先: GitHub Pages（https://auingit.github.io/qr-manager/）
+
+## キャッシュ（再読み込みを速くする）
+
+Service Worker（`sw.js`、生成元は `src/service-worker.js`）が
+HTML・CSS・JS（公式Liquid Glass含む）を版付きで先読みキャッシュし、
+再読み込み時はネットワークへ行かずキャッシュから即開く。
+
+更新時は `src/build.mjs` の `VERSION` を上げてビルドする。版が
+変わると `sw.js` の中身とキャッシュ名が変わり、ブラウザが
+HTTPキャッシュを介さず更新を確認して、新しい資産を丸ごと先読み
+してから古いキャッシュを削除する。新しい版は次回の再読み込み
+から開き、古い版に固定されない。localStorage のデータ
+（一時リスト・登録・maker入力）には触れない。

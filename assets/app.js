@@ -105,4 +105,44 @@
   document.title = VIEWS[current].title;
 
   window.QRRouter = { ready: ready, show: show };
+
+  /* 資産（HTML・CSS・JS、公式Liquid Glass含む）をキャッシュし、
+   * 再読み込み時はネットワークへ行かず即開く。
+   * 登録は表示を邪魔しないよう読み込み完了後の空き時間に行う。
+   * sw.js 自体はHTTPキャッシュを介さず確認し、表示復帰時にも
+   * 更新を確認するため、古い版に固定されない。新しい版は
+   * 次回の再読み込みから開く（開いている画面は強制再読み込み
+   * しない）。localStorage のデータには触れない。 */
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    if (location.protocol !== "https:" && location.protocol !== "http:") return;
+    navigator.serviceWorker.register("sw.js", {
+      scope: "./",
+      updateViaCache: "none"
+    }).then(function (registration) {
+      var lastCheck = Date.now();
+      registration.update().catch(function () { return null; });
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState !== "visible") return;
+        if (Date.now() - lastCheck < 60000) return;
+        lastCheck = Date.now();
+        registration.update().catch(function () { return null; });
+      });
+    }).catch(function () { return null; });
+  }
+  if (document.readyState === "complete") {
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(registerServiceWorker, { timeout: 3000 });
+    } else {
+      setTimeout(registerServiceWorker, 0);
+    }
+  } else {
+    window.addEventListener("load", function () {
+      if ("requestIdleCallback" in window) {
+        requestIdleCallback(registerServiceWorker, { timeout: 3000 });
+      } else {
+        setTimeout(registerServiceWorker, 0);
+      }
+    });
+  }
 })();
