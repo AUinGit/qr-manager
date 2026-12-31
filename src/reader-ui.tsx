@@ -607,10 +607,12 @@ export function ReaderApp() {
       </Portal>
       <Portal id="craft-actions-root">
         <div className="flex flex-wrap gap-2.5">
-          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-1" onClick={() => click('craft-test')}>接続確認</GlassButton>
-          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-1" onClick={() => click('craft-load')}>Craftから読み込む</GlassButton>
+          {/* スマホ幅では3つ並ぶと文字がはみ出すため、文字が収まる
+              幅（9rem）を下限にして折り返す。余白と文字も少し詰める。 */}
+          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-[1_1_9rem] max-sm:px-3 max-sm:text-[13px]" onClick={() => click('craft-test')}>接続確認</GlassButton>
+          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="min-w-0 flex-[1_1_9rem] max-sm:px-3 max-sm:text-[13px]" onClick={() => click('craft-load')}>Craftから読み込む</GlassButton>
           <GlassButton surface="liquid" tint={PRIMARY_TINT}
-            size="md" material="tinted" className="min-w-0 flex-1 bg-[#ffd60a] font-bold text-[#1a1400] shadow-none!"
+            size="md" material="tinted" className="min-w-0 flex-[1_1_9rem] bg-[#ffd60a] font-bold text-[#1a1400] shadow-none! max-sm:px-3 max-sm:text-[13px]"
             onClick={() => click('craft-save')}
           >
             Craftへ書き込む

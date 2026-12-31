@@ -257,6 +257,12 @@
   min-width: 0;
 }
 .craft-field .field { width: 100%; min-width: 0; }
+/* Craft連携ボタンはスマホ幅で3つ並ぶと文字がはみ出すため、
+   文字が収まる幅を下限にして折り返す（ガラス側も同じ）。 */
+.craft-actions .btn { flex: 1 1 9rem; min-width: 0; }
+@media (max-width: 640px) {
+  .craft-actions .btn { padding-inline: 12px; font-size: 13px; }
+}
 
 /* カメラ読み取り中の凍結: 停止ボタン以外は動かせず、スクロールも
    止める。見た目は変えない（暗くしない）。描画の凍結はreader.js側。 */
