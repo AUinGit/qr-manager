@@ -23,14 +23,25 @@
     : file === "reader.html" ? "reader" : "index";
   document.documentElement.dataset.screen = view;
   document.documentElement.classList.add("app-booting");
+  /* 公式Liquid Glassの部品は class="dark" / data-theme で
+     ダークを判定する（prefers-color-schemeだけでは面が
+     ライトのままになる部品がある）。OS設定に合わせて付け、
+     切り替えにも追従する。 */
+  var mq = matchMedia("(prefers-color-scheme: dark)");
+  var applyTheme = function () {
+    document.documentElement.classList.toggle("dark", mq.matches);
+    document.documentElement.dataset.theme = mq.matches ? "dark" : "light";
+  };
+  applyTheme();
+  if (mq.addEventListener) mq.addEventListener("change", applyTheme);
 })();
 </script>
-<link rel="stylesheet" href="assets/common.css?v=20261231bb">
-<link rel="stylesheet" href="assets/glass.css?v=20261231bb">
-<link rel="stylesheet" href="assets/maker.css?v=20261231bb">
-<link rel="stylesheet" href="assets/reader.css?v=20261231bb">
-<link rel="stylesheet" href="assets/app.css?v=20261231bb">
-<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231bb">
+<link rel="stylesheet" href="assets/common.css?v=20261231bc">
+<link rel="stylesheet" href="assets/glass.css?v=20261231bc">
+<link rel="stylesheet" href="assets/maker.css?v=20261231bc">
+<link rel="stylesheet" href="assets/reader.css?v=20261231bc">
+<link rel="stylesheet" href="assets/app.css?v=20261231bc">
+<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231bc">
 <style>
 /* 文字選択禁止（臨界CSS）：外部CSSのキャッシュずれでも効くよう内蔵。
    入力欄だけは選択・貼り付けを保つ。 */
@@ -387,11 +398,11 @@ input, textarea, select,
   }, 8000);
 })();
 </script>
-<script defer src="assets/common.js?v=20261231bb"></script>
-<script defer src="assets/app.js?v=20261231bb"></script>
-<script defer src="assets/qrcode.js?v=20261231bb"></script>
-<script defer src="assets/maker.js?v=20261231bb"></script>
-<script defer src="assets/reader.js?v=20261231bb"></script>
-<script defer src="assets/app-ui.js?v=20261231bb"></script>
+<script defer src="assets/common.js?v=20261231bc"></script>
+<script defer src="assets/app.js?v=20261231bc"></script>
+<script defer src="assets/qrcode.js?v=20261231bc"></script>
+<script defer src="assets/maker.js?v=20261231bc"></script>
+<script defer src="assets/reader.js?v=20261231bc"></script>
+<script defer src="assets/app-ui.js?v=20261231bc"></script>
 </body>
 </html>

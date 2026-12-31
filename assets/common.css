@@ -47,13 +47,13 @@ html, body {
 /* 画面外（ステータスバー周辺や引っ張った余白）に見える地の色は、
    背景グラデーションの端の色に合わせ、途切れて見えないようにする。 */
 html {
-  background-color: #f4ead2;
+  /* var(--bg)はダークで暗い暖色に切り替わる。ここをライト色で
+     固定すると、公式ガラスが祖先の面色を明るいと判定し、
+     ダークでもパネル・カードがクリーム色のままになる。 */
+  background-color: var(--bg);
   /* 土台にはグラデーションを描かない。htmlの背景は文書と一緒に
      動き、固定レイヤーの透明部分や端から黄色い帯として見えた。
      色は固定レイヤーの端の色に合わせた単色だけにする。 */
-}
-@media (prefers-color-scheme: dark) {
-  html, body { background-color: #241c11; }
 }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans",
@@ -61,7 +61,7 @@ body {
   /* Safariのツールバー周辺は固定レイヤーの外で、body/htmlの地の色と
      theme-colorで塗られる。グラデーションの上下端の色に合わせ、
      下端・上端で欠けて見えないようにする。 */
-  background-color: #f4ead2;
+  background-color: var(--bg);
   /* 端で引っ張ったときの余白で途切れて見えないよう、
      縦のオーバースクロールを止める。 */
   overscroll-behavior-y: none;

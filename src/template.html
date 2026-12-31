@@ -23,6 +23,17 @@
     : file === "reader.html" ? "reader" : "index";
   document.documentElement.dataset.screen = view;
   document.documentElement.classList.add("app-booting");
+  /* 公式Liquid Glassの部品は class="dark" / data-theme で
+     ダークを判定する（prefers-color-schemeだけでは面が
+     ライトのままになる部品がある）。OS設定に合わせて付け、
+     切り替えにも追従する。 */
+  var mq = matchMedia("(prefers-color-scheme: dark)");
+  var applyTheme = function () {
+    document.documentElement.classList.toggle("dark", mq.matches);
+    document.documentElement.dataset.theme = mq.matches ? "dark" : "light";
+  };
+  applyTheme();
+  if (mq.addEventListener) mq.addEventListener("change", applyTheme);
 })();
 </script>
 <link rel="stylesheet" href="assets/common.css?v={{V}}">
