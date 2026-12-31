@@ -18,11 +18,13 @@ import { Checkbox } from './components/liquid-glass/controls/Checkbox'
 const AMBER = '#f5b301'
 // 項目の縁を細くする指定。hybridは縁の光が強いので、ライトではfrostedにし、
 // ダークでは縁の線が出ないhybridのままにする（frostedはダークで線が出る）。
-const itemSurface = (dark: boolean) => (dark ? 'hybrid' : 'frosted') as 'hybrid' | 'frosted'
+// 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
+// 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
+const itemSurface = (_dark: boolean) => 'hybrid' as const
 const THIN_OPTICS = {
-  rim: 0.35, rimWidth: 0.5, bevel: 0.5,
+  rim: 0.65, rimWidth: 0.6, bevel: 0.7,
   borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
-  inner: 0.12, reflection: 0.12, caustic: 0.12,
+  inner: 0.2, reflection: 0.2, caustic: 0.2,
   dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
 
@@ -161,7 +163,7 @@ function ScanActions() {
           背景色はインラインでも指定し、色取得の対象を確実にする。 */}
       <GlassButton surface={itemSurface(dark)}
         key={label || 'カメラを起動'}
-        size="lg" material="tinted" className="camera-stop-btn flex-1 bg-[#f5b301] font-bold text-[#1a1400]"
+        size="lg" material="tinted" className="camera-stop-btn flex-1 bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!"
         style={{ backgroundColor: AMBER }}
         onClick={() => click('toggle-camera')}
       >
@@ -235,7 +237,7 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
           size="sm"
           material={primary ? 'tinted' : 'clear'}
           className={
-            primary ? 'bg-[#f5b301] font-bold text-[#1a1400]'
+            primary ? 'bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!'
             : danger ? 'text-[#c0392b] dark:text-[#ff7a6b]'
             : ''
           }
@@ -365,7 +367,7 @@ function App() {
       </Portal>
       <Portal id="bulk-submit-root">
         <GlassButton surface={itemSurface(dark)}
-          size="lg" material="tinted" className="w-full bg-[#f5b301] font-bold text-[#1a1400]"
+          size="lg" material="tinted" className="w-full bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!"
           onClick={() => ($('bulk-form') as HTMLFormElement | null)?.requestSubmit()}
         >
           一時リストの全件に適用

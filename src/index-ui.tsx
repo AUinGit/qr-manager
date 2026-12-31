@@ -7,11 +7,13 @@ import { createRoot } from 'react-dom/client'
 import { GlassCard } from './components/liquid-glass/glass-card'
 import { GlassStyles } from './components/liquid-glass/glass-layer'
 
-const itemSurface = (dark: boolean) => (dark ? 'hybrid' : 'frosted') as 'hybrid' | 'frosted'
+// 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
+// 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
+const itemSurface = (_dark: boolean) => 'hybrid' as const
 const THIN_OPTICS = {
-  rim: 0.35, rimWidth: 0.5, bevel: 0.5,
+  rim: 0.65, rimWidth: 0.6, bevel: 0.7,
   borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
-  inner: 0.12, reflection: 0.12, caustic: 0.12,
+  inner: 0.2, reflection: 0.2, caustic: 0.2,
   dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
 function useDark(): boolean {

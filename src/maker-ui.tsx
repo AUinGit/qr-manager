@@ -19,13 +19,13 @@ import { RangeSlider } from './components/liquid-glass/controls/RangeSlider'
 import { Switch } from './components/liquid-glass/controls/Switch'
 
 const AMBER = '#f5b301'
-// 項目の縁を細くする指定。hybridは縁の光が強いので、ライトではfrostedにし、
-// ダークでは縁の線が出ないhybridのままにする（frostedはダークで線が出る）。
-const itemSurface = (dark: boolean) => (dark ? 'hybrid' : 'frosted') as 'hybrid' | 'frosted'
+// 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
+// 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
+const itemSurface = (_dark: boolean) => 'hybrid' as const
 const THIN_OPTICS = {
-  rim: 0.35, rimWidth: 0.5, bevel: 0.5,
+  rim: 0.65, rimWidth: 0.6, bevel: 0.7,
   borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
-  inner: 0.12, reflection: 0.12, caustic: 0.12,
+  inner: 0.2, reflection: 0.2, caustic: 0.2,
   dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
 
@@ -122,18 +122,18 @@ function mirror(id: string, value: string, type = 'input') {
 function Section({ value, title, children }: { value: string; title: string; children: React.ReactNode }) {
   return (
     <GlassAccordionItem value={value}>
-      <GlassAccordionTrigger className="h-9! max-sm:h-11! px-3.5! py-0! items-center! text-[13px]! font-bold! no-underline! hover:no-underline!">
+      <GlassAccordionTrigger className="h-10! max-sm:h-11! px-4! py-0! items-center! text-sm! font-bold! no-underline! hover:no-underline!">
         {title}
       </GlassAccordionTrigger>
-      <GlassAccordionContent className="px-3.5! pb-3.5! text-[13px]! leading-normal! text-current!">
-        <div className="flex flex-col gap-2.5">{children}</div>
+      <GlassAccordionContent className="px-4! pb-4! text-sm! leading-normal! text-current!">
+        <div className="flex flex-col gap-3">{children}</div>
       </GlassAccordionContent>
     </GlassAccordionItem>
   )
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <div className="text-xs font-medium opacity-60">{children}</div>
+  return <div className="text-[13px] font-medium opacity-60">{children}</div>
 }
 
 function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
@@ -173,7 +173,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
         <div className="flex items-center gap-2">
           <div ref={seqWrap} className="min-w-0 flex-1">
           <GlassInput surface={itemSurface(dark)} optics={THIN_OPTICS}
-            size="sm"
+            size="md"
             className="w-full"
             placeholder="左上から順に追加（Enterで確定）"
             value={seq}
@@ -188,7 +188,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
             }}
           />
           </div>
-          <GlassButton surface={itemSurface(dark)} size="sm" material="tinted" className="bg-[#f5b301] text-[#1a1400]" onClick={addSeq}>
+          <GlassButton surface={itemSurface(dark)} size="md" material="tinted" pull={false} className="bg-[#f5b301]/85 text-[#1a1400] shadow-none!" onClick={addSeq}>
             追加
           </GlassButton>
         </div>
@@ -196,7 +196,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
           <FieldLabel>{snap.cellLabel || '選択中のマス'}</FieldLabel>
           <div ref={cellWrap}>
           <GlassInput surface={itemSurface(dark)} optics={THIN_OPTICS}
-            size="sm"
+            size="md"
             className="w-full"
             placeholder="シートのマスを選んで編集"
             value={cell}
@@ -224,19 +224,19 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
         <div className="flex flex-wrap items-center gap-2">
           <GlassTabs surface={itemSurface(dark)}
             aria-label="取り込み方"
-            size="sm"
-            className="min-w-0 flex-1 basis-40"
-            highlightClassName="bg-[#f5b301] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
+            size="md"
+            className="min-w-0 flex-1 basis-40 [&>button]:flex-1"
+            highlightClassName="bg-[#f5b301]/60 text-[#1a1400] dark:bg-neutral-600/70 dark:text-white"
             value={snap.importMode || 'append'}
             onValueChange={(v: string) => {
               document.querySelector<HTMLButtonElement>(`#import-mode button[data-value="${v}"]`)?.click()
             }}
             options={[{ value: 'append', label: '追加' }, { value: 'replace', label: '置き換え' }]}
           />
-          <GlassButton surface={itemSurface(dark)} size="sm" className="border-transparent! shadow-none! max-sm:min-h-10 max-sm:flex-1" onClick={() => click('paste-import')}>貼り付けを取り込む</GlassButton>
+          <GlassButton surface={itemSurface(dark)} size="md" className="border-transparent! shadow-none! max-sm:min-h-10 max-sm:flex-1" onClick={() => click('paste-import')}>貼り付けを取り込む</GlassButton>
         </div>
-        <Switch lensScale={1.15} refraction={14}
-          size="sm" theme={theme} color={AMBER} labelSide="left"
+        <Switch lensScale={1.05} refraction={10}
+          size="md" theme={theme} color={AMBER} labelSide="left"
           label="カンマも区切りにする"
           checked={snap.comma}
           onChange={() => click('comma-switch')}
@@ -251,7 +251,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
       <Section value="qr" title="QRコードの設定">
         <div>
           <RangeSlider rimIntensity={0.25}
-            size="md" theme={theme} color={AMBER} lensScale={0.65}
+            size="lg" theme={theme} color={AMBER} lensScale={0.65}
             label={`大きさ ${snap.sizeText}`} showValue={false}
             min={0.1} max={1} step={0.01} value={snap.size}
             onChange={(v: number) => mirror('size-slider', String(v))}
@@ -261,8 +261,9 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
           <Label>誤り訂正レベル</Label>
           <GlassTabs surface={itemSurface(dark)}
             aria-label="誤り訂正レベル"
-            size="sm"
-            highlightClassName="bg-[#f5b301] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
+            size="md"
+            className="w-full [&>button]:flex-1"
+            highlightClassName="bg-[#f5b301]/60 text-[#1a1400] dark:bg-neutral-600/70 dark:text-white"
             value={snap.ec || 'L'}
             onValueChange={(v: string) => {
               document.querySelector<HTMLButtonElement>(`#ec-segmented button[data-value="${v}"]`)?.click()
@@ -294,21 +295,21 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
             onValueChange={(v: string | null) => { if (v !== null) mirror('direction-select', v, 'change') }}
           />
         </div>
-        <Switch lensScale={1.15} refraction={14}
-          size="sm" theme={theme} color={AMBER} labelSide="left"
+        <Switch lensScale={1.05} refraction={10}
+          size="md" theme={theme} color={AMBER} labelSide="left"
           label="プレビューに番号"
           checked={snap.numbers}
           onChange={() => click('numbers-switch')}
         />
-        <Switch lensScale={1.15} refraction={14}
-          size="sm" theme={theme} color={AMBER} labelSide="left"
+        <Switch lensScale={1.05} refraction={10}
+          size="md" theme={theme} color={AMBER} labelSide="left"
           label="書き出しにラベル枠"
           checked={snap.frames}
           onChange={() => click('frames-switch')}
         />
         <p className="note">矢印キーで選択を移動（長押しで連続移動）、Deleteで削除。取り消しは⌘Z／Ctrl+Z。</p>
         <GlassDialog alert>
-          <GlassDialogTrigger size="sm" className="self-start text-[#c0392b] dark:text-[#ff7a6b]" disabled={snap.entries === 0}>
+          <GlassDialogTrigger size="md" className="self-start text-[#c0392b] dark:text-[#ff7a6b]" disabled={snap.entries === 0}>
             すべて消去
           </GlassDialogTrigger>
           <GlassDialogContent optics={THIN_OPTICS}>
@@ -376,7 +377,7 @@ function BottomBar({ snap, dark }: { snap: Snap; dark: boolean }) {
           <GlassButtonGroupItem onClick={() => click('export-png')}>PNG</GlassButtonGroupItem>
           <GlassButtonGroupItem onClick={() => click('export-jpeg')}>JPEG</GlassButtonGroupItem>
         </GlassButtonGroup>
-        <GlassButtonGroup surface={itemSurface(dark)} size="md" material="tinted" className="bg-[#f5b301] text-[#1a1400] max-sm:p-0!" aria-label="プリント">
+        <GlassButtonGroup surface={itemSurface(dark)} size="md" material="tinted" className="bg-[#f5b301]/85 text-[#1a1400] shadow-none! max-sm:p-0!" aria-label="プリント">
           <GlassButtonGroupItem className="font-bold" onClick={() => click('print-btn')}>プリント</GlassButtonGroupItem>
         </GlassButtonGroup>
       </div>
