@@ -140,6 +140,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
   const theme = dark ? 'dark' : 'light'
   const [seq, setSeq] = useState('')
   const [cell, setCell] = useState('')
+  const [sliderPressed, setSliderPressed] = useState(false)
   const cellFocus = useRef(false)
   const seqWrap = useRef<HTMLDivElement | null>(null)
   const cellWrap = useRef<HTMLDivElement | null>(null)
@@ -249,12 +250,33 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
   const right = (
     <GlassAccordion variant="tiles" multiple bounce={false} optics={THIN_OPTICS} defaultValue={['qr', 'order']}>
       <Section value="qr" title="QRコードの設定">
-        <div>
-          <RangeSlider rimIntensity={dark ? 0.25 : 1} restFrost={dark ? 1 : 0}
+        <div className="relative"
+          onPointerDown={() => setSliderPressed(true)}
+          onPointerUp={() => setSliderPressed(false)}
+          onPointerCancel={() => setSliderPressed(false)}
+        >
+          <RangeSlider rimIntensity={0.6} restFrost={0}
             size="lg" theme={theme} color={AMBER} lensScale={0.65}
             label={`大きさ ${snap.sizeText}`} showValue={false}
             min={0.1} max={1} step={0.01} value={snap.size}
             onChange={(v: number) => mirror('size-slider', String(v))}
+          />
+          {/* 静止時の持ち手は色で塗る。公式部品の持ち手色は白固定で色指定の
+              propsがないため、同じ寸法・位置に色付きピルを重ね、押下時は
+              レンズの膨らみに合わせて拡大する。ライトは濃い琥珀茶（砂色背景と
+              アンバー／灰色トラックのどちらに対しても輪郭が出る）、ダークは
+              アンバー（暗い背景と灰色トラックに対して出る）。 */}
+          <span aria-hidden="true" className="pointer-events-none absolute z-10 rounded-full"
+            style={{
+              width: 74, height: 38, bottom: 4,
+              left: `clamp(37px, ${((snap.size - 0.1) / 0.9) * 100}%, calc(100% - 37px))`,
+              transform: `translateX(-50%) scale(${sliderPressed ? 1.18 : 1}, ${sliderPressed ? 1.15 : 1})`,
+              transition: 'transform 180ms cubic-bezier(0.34, 1.4, 0.64, 1)',
+              background: dark
+                ? 'linear-gradient(180deg, #ffc61a, #f5b301)'
+                : 'linear-gradient(180deg, #a06a00, #8a5a00)',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35), 0 2px 6px rgba(60,40,0,0.35)',
+            }}
           />
         </div>
         <div className="flex flex-col gap-1.5">
