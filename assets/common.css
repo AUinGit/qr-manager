@@ -11,9 +11,10 @@
   /* 背景は白に寄せすぎない。アンバーを軸に暖色と淡いオリーブの
      広がりを置き、ガラスの縁で屈折と色の変化が見えるようにする。 */
   --bg: #f1e7d3;
-  /* 広がりは1画面分のタイルの中で収まる形にし、縦に繰り返す。
-     背景を画面に固定すると、スクロールの
-     たびに全面が描き直され、ガラスも背後の絵を取り直すため重い。 */
+  /* 広がりは1画面分に収め、画面に固定する（繰り返さない）。
+     上下の継ぎ目・途切れが出ない形にするための明示指定。
+     固定背景はスクロール時にガラスが背後の絵を取り直すため
+     重くなり得るが、固定と途切れなしを優先する。 */
   --bg-image:
     radial-gradient(55dvh 34dvh at 8% 26%, rgba(255, 214, 10, 0.40), rgba(255, 214, 10, 0) 70%),
     radial-gradient(48dvh 30dvh at 104% 58%, rgba(255, 122, 61, 0.28), rgba(255, 122, 61, 0) 70%),
@@ -60,12 +61,14 @@ body {
     "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   background-color: var(--bg);
   background-image: var(--bg-image);
-  /* 1画面分を縦に繰り返し、ページと一緒にスクロールさせる。
-     固定にするとスクロールごとに全面再描画＋ガラスの背後の
-     絵の取り直しが走る（公式エンジンは固定背景を「勝手に動く
-     もの」として扱い、乗り物の最適化が効かない）。 */
+  /* 背景は画面に固定し、スクロールしても動かさない。
+     繰り返しをやめることで上下の継ぎ目・途切れをなくす。
+     端で引っ張ったときの余白で途切れて見えないよう、
+     縦のオーバースクロールも止める。 */
   background-size: 100% 100dvh;
-  background-repeat: repeat-y;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  overscroll-behavior-y: none;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
@@ -188,7 +191,7 @@ select.field { appearance: none; }
 .choice-card .desc { font-size: 13px; color: var(--muted); line-height: 1.6; overflow-wrap: break-word; }
 @media print {
   html, body { overflow-x: visible; }
-  body { background: #ffffff; }
+  body { background: #ffffff; background-image: none; background-attachment: scroll; }
 }
 
 /* 公式GlassCardの落影span（0 16.5px 36px / 0 26.4px 55.9px、各0.08）は
