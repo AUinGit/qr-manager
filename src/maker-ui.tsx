@@ -16,11 +16,14 @@ import { GlassTabs } from './components/liquid-glass/glass-tabs'
 import { RangeSlider } from './components/liquid-glass/controls/RangeSlider'
 import { Switch } from './components/liquid-glass/controls/Switch'
 
-const AMBER = '#ffbe0b'
+const AMBER = '#ffd60a'
 // ボタンはliquid＋白（ダークでは黒）の被覆を濃くする。hybridの面は
 // 背後の暖色を彩度1.2倍で拾い、黄ばんで濁って見えた。被覆0.8で
 // 背景の色の広がりは縁に残しつつ、面は澄んだ白寄りにする。
 const BUTTON_TINT = 0.8
+// tintedガラスはtintが自色の被覆率。0.8だと背後の暖色が2割混ざり
+// 茶色く濁るため、主ボタンは被覆1でアクセント色そのものにする。
+const PRIMARY_TINT = 1
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
 const itemSurface = (_dark: boolean) => 'hybrid' as const
@@ -266,7 +269,7 @@ const InputSection = memo(function InputSection({ cellLabel, cellValue, selectio
             }}
           />
           </div>
-          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" material="tinted" className="bg-[#ffbe0b] text-[#1a1400] shadow-none!" onClick={addSeq}>
+          <GlassButton surface="liquid" tint={PRIMARY_TINT} size="md" material="tinted" className="bg-[#ffd60a] text-[#1a1400] shadow-none!" onClick={addSeq}>
             追加
           </GlassButton>
         </div>
@@ -311,7 +314,7 @@ const ImportSection = memo(function ImportSection({ importMode, comma, dark }: {
             aria-label="取り込み方"
             size="md"
             className="min-w-0 flex-1 basis-40 [&>button]:flex-1"
-            highlightClassName="bg-[#ffbe0b] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
+            highlightClassName="bg-[#ffd60a] text-[#1a1400]"
             value={importMode || 'append'}
             onValueChange={(v: string) => {
               document.querySelector<HTMLButtonElement>(`#import-mode button[data-value="${v}"]`)?.click()
@@ -353,7 +356,7 @@ const QrSection = memo(function QrSection({ size, sizeText, ec, version, version
             aria-label="誤り訂正レベル"
             size="md"
             className="w-full [&>button]:flex-1"
-            highlightClassName="bg-[#ffbe0b] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
+            highlightClassName="bg-[#ffd60a] text-[#1a1400]"
             value={ec || 'L'}
             onValueChange={(v: string) => {
               document.querySelector<HTMLButtonElement>(`#ec-segmented button[data-value="${v}"]`)?.click()
@@ -492,7 +495,7 @@ const BottomBar = memo(function BottomBar({ page, selection, prevDis, nextDis, u
           <GlassButtonGroupItem onClick={() => click('export-png')}>PNG</GlassButtonGroupItem>
           <GlassButtonGroupItem onClick={() => click('export-jpeg')}>JPEG</GlassButtonGroupItem>
         </GlassButtonGroup>
-        <GlassButtonGroup surface="liquid" tint={BUTTON_TINT} size="md" material="tinted" className="bg-[#ffbe0b] text-[#1a1400] shadow-none! max-sm:p-0!" aria-label="プリント">
+        <GlassButtonGroup surface="liquid" tint={PRIMARY_TINT} size="md" material="tinted" className="bg-[#ffd60a] text-[#1a1400] shadow-none! max-sm:p-0!" aria-label="プリント">
           <GlassButtonGroupItem className="font-bold" onClick={() => click('print-btn')}>プリント</GlassButtonGroupItem>
         </GlassButtonGroup>
       </div>

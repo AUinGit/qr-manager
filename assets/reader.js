@@ -1413,7 +1413,7 @@
     if (!jsQrPromise) {
       jsQrPromise = new Promise(function (resolve, reject) {
         var script = document.createElement("script");
-        script.src = "assets/jsqr.min.js?v=20261231aj";
+        script.src = "assets/jsqr.min.js?v=20261231ak";
         script.onload = function () { resolve(global.jsQR); };
         script.onerror = function () { jsQrPromise = null; reject(new Error("jsQRを読み込めませんでした")); };
         document.head.appendChild(script);
@@ -1668,7 +1668,7 @@
   var OVERLAY_HOLD_MS = 1400;
   var NEW_HIGHLIGHT_MS = 1200;
   var OVERLAY_COLORS = {
-    "new": { line: "#f5b301", fill: "rgba(245, 179, 1, 0.14)", text: "#1a1400" },
+    "new": { line: "#ffd60a", fill: "rgba(255, 214, 10, 0.14)", text: "#1a1400" },
     known: { line: "#2fbf71", fill: "rgba(47, 191, 113, 0.12)", text: "#ffffff" },
     invalid: { line: "#9aa0a6", fill: "rgba(154, 160, 166, 0.10)", text: "#ffffff" }
   };

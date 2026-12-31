@@ -5,8 +5,8 @@
   --radius-tile: 18px;
   --radius-control: 12px;
   --radius-pill: 999px;
-  --accent: #b97e00;
-  --accent-bright: #f5b301;
+  --accent: #d9a400;
+  --accent-bright: #ffd60a;
   --accent-text: #1a1400;
   /* 背景は白に寄せすぎない。アンバーを軸に暖色と淡いオリーブの
      広がりを置き、ガラスの縁で屈折と色の変化が見えるようにする。 */
@@ -15,7 +15,7 @@
      背景を画面に固定すると、スクロールの
      たびに全面が描き直され、ガラスも背後の絵を取り直すため重い。 */
   --bg-image:
-    radial-gradient(55dvh 34dvh at 8% 26%, rgba(245, 179, 1, 0.40), rgba(245, 179, 1, 0) 70%),
+    radial-gradient(55dvh 34dvh at 8% 26%, rgba(255, 214, 10, 0.40), rgba(255, 214, 10, 0) 70%),
     radial-gradient(48dvh 30dvh at 104% 58%, rgba(255, 122, 61, 0.28), rgba(255, 122, 61, 0) 70%),
     radial-gradient(42dvh 26dvh at 76% 80%, rgba(146, 168, 105, 0.30), rgba(146, 168, 105, 0) 70%),
     linear-gradient(180deg, #f7efdd 0%, #eee0c6 50%, #f7efdd 100%);
@@ -29,11 +29,11 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --accent: #f5b301;
-    --accent-bright: #ffc61a;
+    --accent: #ffd60a;
+    --accent-bright: #ffd60a;
     --bg: #17130d;
     --bg-image:
-      radial-gradient(55dvh 34dvh at 8% 26%, rgba(245, 179, 1, 0.30), rgba(245, 179, 1, 0) 70%),
+      radial-gradient(55dvh 34dvh at 8% 26%, rgba(255, 214, 10, 0.30), rgba(255, 214, 10, 0) 70%),
       radial-gradient(48dvh 30dvh at 104% 58%, rgba(255, 122, 61, 0.20), rgba(255, 122, 61, 0) 70%),
       radial-gradient(42dvh 26dvh at 76% 80%, rgba(120, 145, 82, 0.22), rgba(120, 145, 82, 0) 70%),
       linear-gradient(180deg, #201a11 0%, #191410 50%, #201a11 100%);
