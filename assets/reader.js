@@ -1413,7 +1413,7 @@
     if (!jsQrPromise) {
       jsQrPromise = new Promise(function (resolve, reject) {
         var script = document.createElement("script");
-        script.src = "assets/jsqr.min.js?v=20261231bi";
+        script.src = "assets/jsqr.min.js?v=20261231bj";
         script.onload = function () { resolve(global.jsQR); };
         script.onerror = function () { jsQrPromise = null; reject(new Error("jsQRを読み込めませんでした")); };
         document.head.appendChild(script);
