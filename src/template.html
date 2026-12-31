@@ -65,7 +65,11 @@ input, textarea, select,
 </style>
 </head>
 <body data-initial="{{INITIAL}}">
-<div class="bg-fixed" aria-hidden="true"></div>
+<!-- data-glass-skip: 公式エンジンの背景スナップショットから外す。
+     固定レイヤーを含めるとスクロール毎に背後を取り直し、追いつかず
+     左右に橙色の帯と要素の残像が出た（動画で確認）。外すと
+     スナップショットはスクロールに運ばれ、帯も残像も出ない。 -->
+<div class="bg-fixed" data-glass-skip aria-hidden="true"></div>
 <section class="screen" id="screen-index" data-screen="index" aria-label="選択">
 {{INDEX}}
 </section>

@@ -24,12 +24,12 @@
   document.documentElement.classList.add("app-booting");
 })();
 </script>
-<link rel="stylesheet" href="assets/common.css?v=20261231au">
-<link rel="stylesheet" href="assets/glass.css?v=20261231au">
-<link rel="stylesheet" href="assets/maker.css?v=20261231au">
-<link rel="stylesheet" href="assets/reader.css?v=20261231au">
-<link rel="stylesheet" href="assets/app.css?v=20261231au">
-<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231au">
+<link rel="stylesheet" href="assets/common.css?v=20261231av">
+<link rel="stylesheet" href="assets/glass.css?v=20261231av">
+<link rel="stylesheet" href="assets/maker.css?v=20261231av">
+<link rel="stylesheet" href="assets/reader.css?v=20261231av">
+<link rel="stylesheet" href="assets/app.css?v=20261231av">
+<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231av">
 <style>
 /* 文字選択禁止（臨界CSS）：外部CSSのキャッシュずれでも効くよう内蔵。
    入力欄だけは選択・貼り付けを保つ。 */
@@ -65,7 +65,11 @@ input, textarea, select,
 </style>
 </head>
 <body data-initial="index">
-<div class="bg-fixed" aria-hidden="true"></div>
+<!-- data-glass-skip: 公式エンジンの背景スナップショットから外す。
+     固定レイヤーを含めるとスクロール毎に背後を取り直し、追いつかず
+     左右に橙色の帯と要素の残像が出た（動画で確認）。外すと
+     スナップショットはスクロールに運ばれ、帯も残像も出ない。 -->
+<div class="bg-fixed" data-glass-skip aria-hidden="true"></div>
 <section class="screen" id="screen-index" data-screen="index" aria-label="選択">
 <!-- 選択画面の内容。ここを編集する（生成先のindex.html等は直接編集しない）。
      ビルド時に作成・読取の内容と一緒に1つの文書へ組み立てられ、
@@ -382,11 +386,11 @@ input, textarea, select,
   }, 8000);
 })();
 </script>
-<script defer src="assets/common.js?v=20261231au"></script>
-<script defer src="assets/app.js?v=20261231au"></script>
-<script defer src="assets/qrcode.js?v=20261231au"></script>
-<script defer src="assets/maker.js?v=20261231au"></script>
-<script defer src="assets/reader.js?v=20261231au"></script>
-<script defer src="assets/app-ui.js?v=20261231au"></script>
+<script defer src="assets/common.js?v=20261231av"></script>
+<script defer src="assets/app.js?v=20261231av"></script>
+<script defer src="assets/qrcode.js?v=20261231av"></script>
+<script defer src="assets/maker.js?v=20261231av"></script>
+<script defer src="assets/reader.js?v=20261231av"></script>
+<script defer src="assets/app-ui.js?v=20261231av"></script>
 </body>
 </html>
