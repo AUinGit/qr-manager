@@ -139,10 +139,10 @@ export function CraftMenuButton() {
     // ボタン自体が広がって設定になる形（GlassMenu＋asChild）。
     // グループを暖色のtintedにすると、広がった面もその色を引き継ぐ
     // （公式の data-glass-fill）。ダークで灰色の面にならない。
-    // 動きは公式の tempo="quick" で抑えめにする（開き約250ms・閉じ
-    // 約200msで収まる。形・膨らみ自体は公式のまま）。
-    <GlassMenu open={open} onOpenChange={setOpen} tempo="quick">
-      <OfficialGlassButtonGroup material="tinted" size="md" tempo="quick"
+    // 動きの振幅・膨らみを控えめにする公式propsはない（tempoは速さ
+    // のみ）ため、既定の動きのままにする。
+    <GlassMenu open={open} onOpenChange={setOpen}>
+      <OfficialGlassButtonGroup material="tinted" size="md"
         className="craft-menu-btn bg-[#fbf6ea] text-neutral-900 dark:bg-[#3d2f1d] dark:text-white"
         aria-label="Craft連携設定">
         <GlassMenuTrigger asChild>
