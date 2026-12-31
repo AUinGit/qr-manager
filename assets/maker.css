@@ -189,7 +189,11 @@ input[type="color"]::-moz-color-swatch {
 /* スマホ：縦積み。ページ自体は自然に縦スクロールし、横スクロールは出さない。
    下部バーはプレビューに重ねず、その下に置いてグループごとに折り返す。 */
 @media (max-width: 760px) {
-  html[data-screen="maker"], html[data-screen="maker"] body { overflow-x: hidden; overflow-y: auto; height: auto; }
+  /* 縦は visible にして文書自体をスクロールさせる。html/body両方に
+     overflow-y: auto を付けると、どちらも中身の高さのスクロール容器に
+     なり、スマホで縦スクロールが効かなくなった。横は clip で止める
+     （common.css／template.htmlの臨界CSS）。 */
+  html[data-screen="maker"], html[data-screen="maker"] body { overflow-x: hidden; overflow-x: clip; overflow-y: visible; height: auto; }
   #screen-maker { height: auto; min-height: 100dvh; }
   #screen-maker .app-header { padding: 10px 10px 0; flex-wrap: nowrap; gap: 6px; }
   .header-card { flex: 0 1 auto; min-width: 0; white-space: nowrap; }

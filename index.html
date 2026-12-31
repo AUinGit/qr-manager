@@ -36,12 +36,12 @@
   if (mq.addEventListener) mq.addEventListener("change", applyTheme);
 })();
 </script>
-<link rel="stylesheet" href="assets/common.css?v=20261231bk">
-<link rel="stylesheet" href="assets/glass.css?v=20261231bk">
-<link rel="stylesheet" href="assets/maker.css?v=20261231bk">
-<link rel="stylesheet" href="assets/reader.css?v=20261231bk">
-<link rel="stylesheet" href="assets/app.css?v=20261231bk">
-<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231bk">
+<link rel="stylesheet" href="assets/common.css?v=20261231bl">
+<link rel="stylesheet" href="assets/glass.css?v=20261231bl">
+<link rel="stylesheet" href="assets/maker.css?v=20261231bl">
+<link rel="stylesheet" href="assets/reader.css?v=20261231bl">
+<link rel="stylesheet" href="assets/app.css?v=20261231bl">
+<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231bl">
 <style>
 /* 文字選択禁止（臨界CSS）：外部CSSのキャッシュずれでも効くよう内蔵。
    入力欄だけは選択・貼り付けを保つ。 */
@@ -61,7 +61,7 @@ input, textarea, select,
 @media (max-width: 760px) {
   html, body, .screen { overflow-x: hidden !important; overflow-x: clip !important; }
   body { touch-action: pan-y pinch-zoom; }
-  html[data-screen="maker"], html[data-screen="maker"] body { overflow-x: hidden !important; overflow-x: clip !important; }
+  html[data-screen="maker"], html[data-screen="maker"] body { overflow-x: hidden !important; overflow-x: clip !important; overflow-y: visible !important; height: auto !important; }
   #screen-maker .app-header { flex-wrap: nowrap !important; gap: 6px !important; }
   #screen-maker .header-subtitle, #screen-maker .header-save { display: none !important; }
   #screen-maker .header-card { flex: 0 1 auto !important; min-width: 0 !important; white-space: nowrap !important; }
@@ -398,11 +398,11 @@ input, textarea, select,
   }, 8000);
 })();
 </script>
-<script defer src="assets/common.js?v=20261231bk"></script>
-<script defer src="assets/app.js?v=20261231bk"></script>
-<script defer src="assets/qrcode.js?v=20261231bk"></script>
-<script defer src="assets/maker.js?v=20261231bk"></script>
-<script defer src="assets/reader.js?v=20261231bk"></script>
-<script defer src="assets/app-ui.js?v=20261231bk"></script>
+<script defer src="assets/common.js?v=20261231bl"></script>
+<script defer src="assets/app.js?v=20261231bl"></script>
+<script defer src="assets/qrcode.js?v=20261231bl"></script>
+<script defer src="assets/maker.js?v=20261231bl"></script>
+<script defer src="assets/reader.js?v=20261231bl"></script>
+<script defer src="assets/app-ui.js?v=20261231bl"></script>
 </body>
 </html>
