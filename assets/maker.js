@@ -731,6 +731,123 @@
     area.value = "";
   });
 
+  /* ---------- ランダムID発行 ----------
+   * IDは4桁・0-9a-zA-Zの62文字、割り当てはランダム（連番にしない）。
+   * CraftのJSON（readerのCraft連携と同じ接続設定を共有）を読み、
+   * 登録済みIDを除外して空きから選ぶ。あわせてシート内の既存と
+   * reader側ローカルの登録済みも除外する（Craftが古い場合の保険）。
+   * 発行済みの記録はどこにも書かない。発行したらすぐに登録する運用。
+   * Craft未設定・接続失敗時は発行を止める（登録済み除外ができない
+   * 発行は重複の元になるため）。 */
+  var randomBusy = false;
+  var lastIssuedIds = [];
+  function setRandomStatus(message) {
+    var el = document.getElementById("random-status");
+    if (el) el.textContent = message;
+  }
+  function loadCraftSettings() {
+    try {
+      var parsed = JSON.parse(localStorage.getItem("qr-manager-craft-v1") || "{}");
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) { return {}; }
+  }
+  function localRegisteredIds() {
+    var ids = [];
+    try {
+      var parsed = JSON.parse(localStorage.getItem("qr-manager-reader-v1") || "{}");
+      if (parsed && parsed.items && typeof parsed.items === "object") {
+        ids = Object.keys(parsed.items);
+      }
+    } catch (e) { /* 読めなければ除外なし */ }
+    return ids;
+  }
+  function issueRandomIds() {
+    if (randomBusy) return;
+    var countEl = document.getElementById("random-count");
+    var count = Number(countEl && countEl.value);
+    if (!Number.isInteger(count) || count < 1 || count > 10000) {
+      setRandomStatus("発行する個数を1〜10000の整数で指定してください。");
+      return;
+    }
+    var settings = loadCraftSettings();
+    if (!settings.apiUrl) {
+      setRandomStatus("Craft連携が未設定のため発行を止めました。" +
+        "読取画面の「Craft連携」でAPI URLとキーを設定してください。" +
+        "登録済みを除外できない発行は重複の元になります。");
+      return;
+    }
+    var core = window.QRReaderCore;
+    if (!core || typeof core.createCraftClient !== "function") {
+      setRandomStatus("Craft連携の読み込みが終わっていません。再読み込みしてください。");
+      return;
+    }
+    randomBusy = true;
+    var issueBtn = document.getElementById("random-issue");
+    if (issueBtn) issueBtn.disabled = true;
+    setRandomStatus("Craftの登録済みIDを確認しています…");
+    var client;
+    try {
+      client = core.createCraftClient({
+        apiUrl: settings.apiUrl, apiKey: settings.apiKey || ""
+      });
+    } catch (err) {
+      randomBusy = false;
+      if (issueBtn) issueBtn.disabled = false;
+      setRandomStatus("発行を止めました：" + (err && err.message ? err.message : err));
+      return;
+    }
+    client.load(settings.documentId || "").then(function (result) {
+      var exclude = new Set();
+      (result.parsed.items || []).forEach(function (item) {
+        if (item && item.id) exclude.add(String(item.id));
+      });
+      var craftCount = exclude.size;
+      state.entries.forEach(function (entry) { if (entry) exclude.add(entry); });
+      localRegisteredIds().forEach(function (id) { exclude.add(id); });
+      var ids = QRCommon.randomIds(count, exclude);
+      lastIssuedIds = ids;
+      var output = document.getElementById("random-output");
+      if (output) output.value = QRCommon.idsToCsv(ids);
+      importItems(ids);
+      setRandomStatus(ids.length + "件発行しました（Craft登録済み" + craftCount +
+        "件を除外、シートへ" +
+        (state.settings.importMode === "replace" ? "置き換え" : "追加") +
+        "）。発行済みの記録は残らないため、すぐに登録してください。");
+    }).catch(function (err) {
+      setRandomStatus("発行を止めました。Craftを確認できませんでした：" +
+        (err && err.message ? err.message : err));
+    }).then(function () {
+      randomBusy = false;
+      if (issueBtn) issueBtn.disabled = false;
+    });
+  }
+  document.getElementById("random-issue").addEventListener("click", issueRandomIds);
+  document.getElementById("random-copy").addEventListener("click", function () {
+    var output = document.getElementById("random-output");
+    var text = output ? output.value : "";
+    if (!text) { setRandomStatus("まだ発行していません。"); return; }
+    var done = function () {
+      setRandomStatus(lastIssuedIds.length + "件のCSVをコピーしました。");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {
+        output.focus(); output.select();
+        setRandomStatus("コピーできませんでした。欄を選んだので手動でコピーしてください。");
+      });
+    } else {
+      output.focus(); output.select();
+      setRandomStatus("欄を選んだので手動でコピーしてください。");
+    }
+  });
+  document.getElementById("random-download").addEventListener("click", function () {
+    if (!lastIssuedIds.length) { setRandomStatus("まだ発行していません。"); return; }
+    QRCommon.downloadBlob(
+      new Blob([QRCommon.idsToCsv(lastIssuedIds) + "\n"],
+        { type: "text/csv;charset=utf-8" }),
+      "random-ids.csv");
+    setRandomStatus(lastIssuedIds.length + "件のCSVをダウンロードしました。");
+  });
+
   /* ---------- 設定UI ---------- */
   function bindSegmented(id, get, set) {
     var root = document.getElementById(id);

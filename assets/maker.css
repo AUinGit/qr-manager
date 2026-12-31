@@ -150,6 +150,8 @@ html[data-screen="maker"], html[data-screen="maker"] body { height: 100%; overfl
   color: var(--text);
 }
 textarea.field { resize: none; height: 64px; overflow-y: auto; width: 100%; }
+#random-output-wrap { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#random-output { font-family: ui-monospace, monospace; font-size: 13px; }
 /* 色見本は外枠と同心円にする。
    外側半径 --radius-control（12px）、余白3pxなので、
    内側の色見本は 12 − 3 = 9px。中心はどちらも外枠の角から

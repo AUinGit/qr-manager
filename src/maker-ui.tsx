@@ -30,7 +30,7 @@ const itemSurface = (_dark: boolean) => 'hybrid' as const
 const HEADER_OPTICS = { mirror: 0, shadow: 0, dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
 const IMPORT_OPTIONS = [{ value: 'append', label: '追加' }, { value: 'replace', label: '置き換え' }]
 const EC_OPTIONS = ['L', 'M', 'Q', 'H'].map((v) => ({ value: v, label: v }))
-const LEFT_DEFAULT = ['input', 'import']
+const LEFT_DEFAULT = ['input', 'import', 'random']
 const RIGHT_DEFAULT = ['qr', 'order']
 const THIN_OPTICS = {
   rim: 0.65, rimWidth: 0.6, bevel: 0.7,
@@ -339,6 +339,47 @@ const ImportSection = memo(function ImportSection({ importMode, comma, dark }: {
   )
 })
 
+const RandomSection = memo(function RandomSection({ dark }: { dark: boolean }) {
+  const [count, setCount] = useState('70')
+  return (
+      <Section value="random" title="ランダムID発行">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <GlassInput surface={itemSurface(dark)} optics={INPUT_OPTICS}
+              size="md"
+              className="w-full"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={10000}
+              step={1}
+              aria-label="発行する個数"
+              placeholder="個数"
+              value={count}
+              clearable={false}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                setCount(e.target.value)
+                mirror('random-count', e.target.value)
+              }}
+              onKeyDown={(e: React.KeyboardEvent) => {
+                if (e.key === 'Enter') click('random-issue')
+              }}
+            />
+          </div>
+          <GlassButton surface="liquid" tint={PRIMARY_TINT} size="md" material="tinted" className="bg-[#ffd60a] text-[#1a1400] shadow-none! max-sm:min-h-10" onClick={() => click('random-issue')}>
+            ランダム発行
+          </GlassButton>
+        </div>
+        <div id="random-output-slot" />
+        <div className="flex flex-wrap gap-2">
+          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="border-transparent! shadow-none! max-sm:min-h-10 max-sm:flex-1" onClick={() => click('random-copy')}>CSVをコピー</GlassButton>
+          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="border-transparent! shadow-none! max-sm:min-h-10 max-sm:flex-1" onClick={() => click('random-download')}>CSVをダウンロード</GlassButton>
+        </div>
+        <p className="note">IDは4桁・0-9a-zA-Z。シートへの入り方はインポートの「追加／置き換え」に従います。</p>
+      </Section>
+  )
+})
+
 const QrSection = memo(function QrSection({ size, sizeText, ec, version, versionOpts, warn, dark }: {
   size: number; sizeText: string; ec: string; version: string
   versionOpts: { value: string; label: string }[]; warn: string; dark: boolean
@@ -444,6 +485,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
           <InputSection cellLabel={snap.cellLabel} cellValue={snap.cellValue}
             selection={snap.selection} seqCleared={snap.seqCleared} dark={dark} />
           <ImportSection importMode={snap.importMode} comma={snap.comma} dark={dark} />
+          <RandomSection dark={dark} />
         </GlassAccordion>
       </div>
       <div className="sidebar-col">
@@ -521,6 +563,7 @@ export function MakerApp() {
     move('maker-drop-zone', 'drop-zone-slot')
     move('paste-area', 'paste-slot')
     move('color-fields', 'color-slot')
+    move('random-output-wrap', 'random-output-slot')
   })
   return (
     <>
