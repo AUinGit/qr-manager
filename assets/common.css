@@ -101,17 +101,27 @@ button.touch-none { touch-action: none; }
 }
 
 /* ヘッダー（共通）。スクロールしても上部に浮いたまま表示する
-   （sticky）。ヘッダー自体に背景単色（--bg）と同じ地を敷く帯にし、
-   背後をスクロールする内容はヘッダーの下端で隠れる。地がないと
-   内容のボタンがヘッダーの戻るボタンへ近づき・重なり、公式
-   エンジンの溶け合わせ（COHESION: 画面上の隙間が
-   soft = min(max(1.2 × 高さ, 2), 6)px 未満で始まる）で液体の
-   ように融合して見えた。戻る側もボタン（swellするガラス）では
-   なくカード（面は溶け合わない）にしてあるため、重なっても
-   融合しない。帯の色は背景と同色で境目は出ない。
-   連携設定（Popover）は最前面に出るため、浮いたヘッダーの上でも
-   操作できる。カメラ読み取り中はreader.css／reader.js側で
-   ヘッダー含め停止以外を操作不能にする（見た目は変えない）。 */
+   （sticky）。背景は単色の帯にせず、上は背景単色（--bg）で
+   下へ行くほど透明になるグラデーションにし、下端に境目を
+   作らない。背後をスクロールする内容はヘッダーの下で
+   だんだん隠れる。融合防止は背景ではなく部品側で持つ:
+   戻る・タイトル等はボタン（swellするガラス）ではなく
+   カード（面は溶け合わない）、3点リーダーは公式Popoverの
+   トリガーで溶け合わせ対象外のため、下のボタン・入力欄と
+   重なっても液体のように融合しない。
+   ヘッダーの地自体は操作を受けず（pointer-events: none）、
+   項目だけが受ける。透明な部分の下にある内容も押せる。
+   連携設定（Popover）は最前面に出るため、浮いたヘッダーの
+   上でも操作できる。カメラ読み取り中はreader.css／reader.js
+   側でヘッダー含め停止以外を操作不能にする（見た目は変えない）。 */
+.app-header, .header-scrim {
+  background: linear-gradient(to bottom,
+    var(--bg) 0%,
+    var(--bg) calc(100% - 20px),
+    color-mix(in srgb, var(--bg) 0%, transparent) 100%);
+  pointer-events: none;
+}
+.app-header > *, .header-scrim > * { pointer-events: auto; }
 .app-header {
   position: sticky;
   top: 0;
@@ -120,7 +130,6 @@ button.touch-none { touch-action: none; }
   align-items: center;
   gap: 12px;
   padding: 10px 18px;
-  background-color: var(--bg);
 }
 .app-header .title { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
 .app-header .subtitle { font-size: 12px; color: var(--muted); }

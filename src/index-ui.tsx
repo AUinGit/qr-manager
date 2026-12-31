@@ -48,10 +48,10 @@ export function IndexApp() {
   return (
     <>
       <main className="center-wrap">
-        {/* ヘッダー行にも背景単色と同じ地を敷き、背後をスクロール
-            する内容が3点リーダーへ重なって見えないようにする
-            （作成・読取のヘッダー帯と同じ扱い）。 */}
-        <div className="sticky top-0 z-40 -mb-4 flex w-full max-w-[560px] justify-end bg-[var(--bg)] py-3">
+        {/* ヘッダー行の背景は単色の帯にせず、上は背景単色で
+            下へ行くほど透明になるグラデーション（common.cssの
+            header-scrim）。作成・読取のヘッダーと同じ扱い。 */}
+        <div className="header-scrim sticky top-0 z-40 -mb-4 flex w-full max-w-[560px] justify-end py-3">
           <CraftMenuButton />
         </div>
         <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="soft-card border-transparent! dark:border-white/5! rounded-full! px-7 py-2.5">
