@@ -18,7 +18,7 @@
   /* 公式ガラス（liquidの面）が読む面色。全ての面を同じ暖色系に
      統一するため、ここで一括指定する（部品ごとの指定に頼らない）。 */
   --glass-tint: #fbf6ea;
-  --surface-sunken: #eadfc8;
+  --surface-sunken: #fbf6ea;
   --text: #1c1a15;
   --muted: #655f4f;
   --border: #e7e2d4;
@@ -30,9 +30,9 @@
     --accent: #ffd60a;
     --accent-bright: #ffd60a;
     --bg: #241c11;
-    --surface: #2b2317;
-    --glass-tint: #463723;
-    --surface-sunken: #1a140d;
+    --surface: #3d2f1d;
+    --glass-tint: #3d2f1d;
+    --surface-sunken: #3d2f1d;
     --text: #f2efe4;
     --muted: #c4b899;
     --border: #3a3122;

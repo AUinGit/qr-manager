@@ -20,7 +20,7 @@ const AMBER = '#ffd60a'
 // ボタンはliquid＋白（ダークでは黒）の被覆を濃くする。hybridの面は
 // 背後の暖色を彩度1.2倍で拾い、黄ばんで濁って見えた。被覆0.8で
 // 背景の色の広がりは縁に残しつつ、面は澄んだ白寄りにする。
-const BUTTON_TINT = 0.8
+const BUTTON_TINT = 1
 // tintedガラスはtintが自色の被覆率。0.8だと背後の暖色が2割混ざり
 // 茶色く濁るため、主ボタンは被覆1でアクセント色そのものにする。
 const PRIMARY_TINT = 1
@@ -29,7 +29,7 @@ const PRIMARY_TINT = 1
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
 const itemSurface = (_dark: boolean) => 'hybrid' as const
-const HEADER_OPTICS = { mirror: 0, shadow: 0, dark: { tintColor: '#463723', tint: 0.85, borderAlpha: 0.06, outlineAlpha: 0.03 } }
+const HEADER_OPTICS = { mirror: 0, shadow: 0, dark: { tintColor: '#3d2f1d', tint: 1, borderAlpha: 0.06, outlineAlpha: 0.03 } }
 const THIN_OPTICS = {
   rim: 0.65, rimWidth: 0.6, bevel: 0.7,
   borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
@@ -37,7 +37,7 @@ const THIN_OPTICS = {
   // 縁が周囲を映すための絵の撮影を止める（部品ごとにページを歩く）
   mirror: 0,
   shadow: 0,
-  dark: { tintColor: '#463723', tint: 0.85, borderAlpha: 0.06, outlineAlpha: 0.03 },
+  dark: { tintColor: '#3d2f1d', tint: 1, borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
 // 入力欄の公式既定の影は強い（shadow 1.74、softness 4.17、offset 1.82）。
 const INPUT_OPTICS = { ...THIN_OPTICS, shadow: 0.05, shadowSoftness: 0.4, shadowOffset: 0.25 }

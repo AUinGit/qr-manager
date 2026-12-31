@@ -5,34 +5,23 @@
 // localStorage qr-manager-craft-v1 で、ここはその橋渡しだけを行う。
 // 二重管理にはならない。部品は公式Liquid Glass（改変なし）。
 import { useEffect, useRef, useState } from 'react'
-import { Field, FieldLabel } from '@ui-sdk/react/field'
 
-// ボタンは影を弱めた組み立て（公式GlassLayer＋optics）を使う。
-import {
-  SoftGlassButton as GlassButton,
-  SoftGlassButtonGroup as GlassButtonGroup,
-  SoftGlassButtonGroupItem as GlassButtonGroupItem,
-  SoftGlassButtonGroupSeparator as GlassButtonGroupSeparator,
-} from './soft-glass-button'
 import { GlassMenu, GlassMenuContent, GlassMenuTrigger } from './components/liquid-glass/glass-menu'
 import {
   GlassButtonGroup as OfficialGlassButtonGroup,
   GlassButtonGroupItem as OfficialGlassButtonGroupItem,
 } from './components/liquid-glass/glass-button-group'
-import { GlassInput } from './components/liquid-glass/glass-input'
-import { GlassSelect } from './components/liquid-glass/glass-select'
 
-const BUTTON_TINT = 0.8
-const PRIMARY_TINT = 1
-const THIN_OPTICS = {
-  rim: 0.65, rimWidth: 0.6, bevel: 0.7,
-  borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
-  inner: 0.2, reflection: 0.2, caustic: 0.2,
-  mirror: 0,
-  shadow: 0,
-  dark: { tintColor: '#463723', tint: 0.85, borderAlpha: 0.06, outlineAlpha: 0.03 },
-}
-const INPUT_OPTICS = { ...THIN_OPTICS, shadow: 0.05, shadowSoftness: 0.4, shadowOffset: 0.25 }
+
+
+// 設定の中身は公式Menuの使い方通り素の行にする。メニューのガラスの
+// 中に別のガラス（入力欄・ボタン）を入れると、開閉のぼかし・拡大に
+// canvasが追従せず要素が重なって見えた。面色はパネルと同じ
+// var(--surface) にそろえる。
+const PLAIN_FIELD =
+  'h-10 w-full min-w-0 rounded-full border border-black/10 bg-[var(--surface)] px-4 text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)] focus-visible:ring-2 focus-visible:ring-[#ffd60a] dark:border-white/10'
+const PLAIN_BTN =
+  'inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-black/10 bg-[var(--surface)] px-4 text-sm font-semibold whitespace-nowrap text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[#ffd60a] dark:border-white/10 max-sm:px-3 max-sm:text-[13px]'
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement | null
 const click = (id: string) => ($(id) as HTMLButtonElement | null)?.click()
@@ -54,15 +43,12 @@ function MirrorInput({ id, label, placeholder, type }: {
     return () => el.removeEventListener('input', onInput)
   }, [id])
   return (
-    <Field>
-      <FieldLabel>{label}</FieldLabel>
-      <GlassInput surface="hybrid" optics={INPUT_OPTICS}
-        size="md"
-        className="w-full"
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">{label}</span>
+      <input className={PLAIN_FIELD}
         placeholder={placeholder}
         type={type}
         value={value}
-        clearable={false}
         onFocus={() => { focused.current = true }}
         onBlur={() => { focused.current = false }}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,7 +60,7 @@ function MirrorInput({ id, label, placeholder, type }: {
           }
         }}
       />
-    </Field>
+    </label>
   )
 }
 
@@ -108,20 +94,22 @@ function DocSelect() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return (
-    <GlassSelect surface="hybrid"
-      label="対象ドキュメント"
-      className="w-full"
-      value={state.value}
-      options={state.options}
-      onValueChange={(v: string | null) => {
-        if (v === null) return
-        const el = $('craft-doc-select') as HTMLSelectElement | null
-        if (!el) return
-        el.value = v === AUTO_VALUE ? '' : v
-        el.dispatchEvent(new Event('change', { bubbles: true }))
-        setState(read())
-      }}
-    />
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">対象ドキュメント</span>
+      <select className={PLAIN_FIELD} value={state.value}
+        onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+          const v = e.target.value
+          const el = $('craft-doc-select') as HTMLSelectElement | null
+          if (!el) return
+          el.value = v === AUTO_VALUE ? '' : v
+          el.dispatchEvent(new Event('change', { bubbles: true }))
+          setState(read())
+        }}>
+        {state.options.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
+    </label>
   )
 }
 
@@ -153,18 +141,18 @@ export function CraftMenuButton() {
     // （公式の data-glass-fill）。ダークで灰色の面にならない。
     <GlassMenu open={open} onOpenChange={setOpen}>
       <OfficialGlassButtonGroup material="tinted" size="md"
-        className="craft-menu-btn bg-[#fbf6ea] text-neutral-900 dark:bg-[#463723] dark:text-white"
+        className="craft-menu-btn bg-[#fbf6ea] text-neutral-900 dark:bg-[#3d2f1d] dark:text-white"
         aria-label="Craft連携設定">
         <GlassMenuTrigger asChild>
-          <OfficialGlassButtonGroupItem className="w-10 px-0! text-lg leading-none"
+          <OfficialGlassButtonGroupItem className="px-0 text-lg leading-none"
             aria-label="Craft連携設定" title="Craft連携設定">
             …
           </OfficialGlassButtonGroupItem>
         </GlassMenuTrigger>
       </OfficialGlassButtonGroup>
       <GlassMenuContent align="end" sideOffset={8}
-        className="w-[min(28rem,calc(100vw-2rem))]! overflow-hidden! p-5!">
-        <div className="flex min-w-0 flex-col gap-2.5 overflow-hidden"
+        className="w-[min(26rem,calc(100vw-2rem))]">
+        <div className="flex min-w-0 flex-col gap-2.5 p-3.5"
           onKeyDown={(e) => {
             // 入力欄の中のキー操作をメニューのタイプアヘッド等に奪わせない
             if (e.key !== 'Escape' && (e.target as HTMLElement).closest('input, textarea')) e.stopPropagation()
@@ -181,31 +169,23 @@ export function CraftMenuButton() {
           {/* 操作は公式Button Groupの形。接続確認と読み込みは
               1つのガラスの体に区切り線でまとめ、書き込み（主ボタン）は
               別に立てる。スマホ幅では折り返し、文字ははみ出さない。 */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <GlassButtonGroup surface="liquid" tint={BUTTON_TINT} size="md"
-              aria-label="Craft連携の操作">
-              <GlassButtonGroupItem className="max-sm:px-2.5 max-sm:text-[13px]"
-                onClick={() => click('craft-test')}>
-                接続確認
-              </GlassButtonGroupItem>
-              <GlassButtonGroupSeparator />
-              <GlassButtonGroupItem className="max-sm:px-2.5 max-sm:text-[13px]"
-                onClick={() => click('craft-load')}>
-                Craftから読み込む
-              </GlassButtonGroupItem>
-            </GlassButtonGroup>
-            <GlassButton surface="liquid" tint={PRIMARY_TINT}
-              size="md" material="tinted"
-              className="bg-[#ffd60a] font-bold text-[#1a1400] shadow-none! max-sm:px-3 max-sm:text-[13px]"
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={PLAIN_BTN} onClick={() => click('craft-test')}>
+              接続確認
+            </button>
+            <button type="button" className={PLAIN_BTN} onClick={() => click('craft-load')}>
+              Craftから読み込む
+            </button>
+            <button type="button"
+              className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-black/10 bg-[#ffd60a] px-4 text-sm font-bold whitespace-nowrap text-[#1a1400] outline-none focus-visible:ring-2 focus-visible:ring-[#ffd60a] max-sm:px-3 max-sm:text-[13px]"
               onClick={() => click('craft-save')}>
               Craftへ書き込む
-            </GlassButton>
+            </button>
           </div>
           <CraftStatus />
-          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md"
-            className="w-full" onClick={() => setOpen(false)}>
+          <button type="button" className={`${PLAIN_BTN} w-full`} onClick={() => setOpen(false)}>
             閉じる
-          </GlassButton>
+          </button>
         </div>
       </GlassMenuContent>
     </GlassMenu>
