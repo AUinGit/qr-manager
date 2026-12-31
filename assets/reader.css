@@ -187,6 +187,9 @@
 }
 .badge.new { background: var(--accent-bright); color: var(--accent-text); box-shadow: none; }
 .badge.overdue { background: var(--danger); color: #fff; box-shadow: none; }
+@media (prefers-color-scheme: dark) {
+  .badge.overdue { color: #2a0f0a; font-weight: 700; }
+}
 .item-meta {
   display: flex;
   flex-wrap: wrap;

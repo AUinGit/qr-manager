@@ -2,6 +2,7 @@
    角Rトークン: --radius-tile 18px / --radius-control 12px / --radius-pill 999px
    入れ子は同心円（内側 = 外側 − 余白）になるよう各所で計算する。 */
 :root {
+  color-scheme: light dark;
   --radius-tile: 18px;
   --radius-control: 12px;
   --radius-pill: 999px;
@@ -26,11 +27,11 @@
     --accent: #ffd60a;
     --accent-bright: #ffd60a;
     --bg: #241c11;
-    --surface: #262017;
-    --surface-sunken: #1e1912;
+    --surface: #2b2317;
+    --surface-sunken: #1a140d;
     --text: #f2efe4;
-    --muted: #b3a98f;
-    --border: #2c2a22;
+    --muted: #c4b899;
+    --border: #3a3122;
     --danger: #ff7a6b;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.025), 0 4px 12px rgba(0, 0, 0, 0.018);
   }

@@ -5,3 +5,6 @@
 @source "./reader-ui.tsx";
 @source "./index-ui.tsx";
 @source "./components/liquid-glass";
+@source "./craft-menu.tsx";
+@source "./soft-glass-button.tsx";
+@source "./app-ui.tsx";
