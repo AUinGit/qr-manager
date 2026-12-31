@@ -11,10 +11,10 @@
   /* 背景は白に寄せすぎない。アンバーを軸に暖色と淡いオリーブの
      広がりを置き、ガラスの縁で屈折と色の変化が見えるようにする。 */
   --bg: #f1e7d3;
-  /* 広がりは1画面分に収め、画面に固定する（繰り返さない）。
-     上下の継ぎ目・途切れが出ない形にするための明示指定。
-     固定背景はスクロール時にガラスが背後の絵を取り直すため
-     重くなり得るが、固定と途切れなしを優先する。 */
+  /* 広がりは1画面分に収め、固定レイヤー（.bg-fixed）に描く。
+     background-attachment: fixedはスマホのブラウザで効かず、
+     背景がスクロールして上下で途切れたため、position: fixedの
+     レイヤーで実際に固定する。繰り返さないので継ぎ目もない。 */
   --bg-image:
     radial-gradient(55dvh 34dvh at 8% 26%, rgba(255, 214, 10, 0.40), rgba(255, 214, 10, 0) 70%),
     radial-gradient(48dvh 30dvh at 104% 58%, rgba(255, 122, 61, 0.28), rgba(255, 122, 61, 0) 70%),
@@ -55,19 +55,18 @@ html, body {
   overflow-x: hidden;
   overflow-x: clip;
 }
-html { background-color: var(--bg); }
+/* 画面外（ステータスバー周辺や引っ張った余白）に見える地の色は、
+   背景グラデーションの端の色に合わせ、途切れて見えないようにする。 */
+html { background-color: #f7efdd; }
+@media (prefers-color-scheme: dark) {
+  html { background-color: #201a11; }
+}
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans",
     "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   background-color: var(--bg);
-  background-image: var(--bg-image);
-  /* 背景は画面に固定し、スクロールしても動かさない。
-     繰り返しをやめることで上下の継ぎ目・途切れをなくす。
-     端で引っ張ったときの余白で途切れて見えないよう、
-     縦のオーバースクロールも止める。 */
-  background-size: 100% 100dvh;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  /* 端で引っ張ったときの余白で途切れて見えないよう、
+     縦のオーバースクロールを止める。 */
   overscroll-behavior-y: none;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -189,9 +188,35 @@ select.field { appearance: none; }
 .choice-card .icon { font-size: 30px; line-height: 1; }
 .choice-card .name { font-size: 18px; font-weight: 700; }
 .choice-card .desc { font-size: 13px; color: var(--muted); line-height: 1.6; overflow-wrap: break-word; }
+/* 背景の固定レイヤー。スマホでもスクロールで動かず、
+   1画面分だけを繰り返しなしで描くため上下の継ぎ目も出ない。
+   アドレスバーの出入りで下端が空かないよう大きい方の
+   ビューポート高さ（lvh）まで伸ばす。
+   公式エンジンは固定要素を背後の絵に含める（pinnedとして
+   最後に描く）ため、ガラスの屈折にも色の広がりが入る。
+   その代わりスクロール時は背後の絵を取り直す。 */
+.bg-fixed {
+  position: fixed;
+  /* 上端から下端までくまなく覆う。セーフエリアやアドレスバーの
+     出入り、引っ張った余白でも途切れないよう上下に余分に伸ばす。 */
+  top: -12vh;
+  top: -12lvh;
+  left: 0;
+  width: 100%;
+  height: 124vh;
+  height: 124lvh;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--bg);
+  background-image: var(--bg-image);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.screen { position: relative; z-index: 1; }
 @media print {
   html, body { overflow-x: visible; }
-  body { background: #ffffff; background-image: none; background-attachment: scroll; }
+  body { background: #ffffff; }
+  .bg-fixed { display: none; }
 }
 
 /* 公式GlassCardの落影span（0 16.5px 36px / 0 26.4px 55.9px、各0.08）は

@@ -7,7 +7,11 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- ブラウザの上端・下端（ステータスバー周辺）の色を背景の端の色に合わせ、
+     上端から下端まで背景が途切れて見えないようにする。 -->
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7efdd">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#201a11">
 <title>{{TITLE}}</title>
 <script>
 /* 最初の描画前に、開いた画面と起動中状態を決める。
@@ -61,6 +65,7 @@ input, textarea, select,
 </style>
 </head>
 <body data-initial="{{INITIAL}}">
+<div class="bg-fixed" aria-hidden="true"></div>
 <section class="screen" id="screen-index" data-screen="index" aria-label="選択">
 {{INDEX}}
 </section>
