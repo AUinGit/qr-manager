@@ -525,4 +525,4 @@ function Portal({ id, children }: { id: string; children: React.ReactNode }) {
 }
 
 const rootEl = $('maker-ui-root')
-if (rootEl) createRoot(rootEl).render(<App />)
+if (rootEl && !document.documentElement.classList.contains('shell-mode')) createRoot(rootEl).render(<App />)

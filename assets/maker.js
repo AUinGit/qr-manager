@@ -4,6 +4,8 @@
  * データと設定は localStorage に自動保存する。 */
 (function () {
   "use strict";
+  // 外枠として開かれた文書では画面を動かさない（画面はiframe側）
+  if (document.documentElement.classList.contains("shell-mode")) return;
   var clamp = QRCommon.clamp;
 
   var PAGE_W = 210, PAGE_H = 297, LABEL = 20, COLS = 7, ROWS = 10;
@@ -896,6 +898,10 @@
     if (ARROWS[event.key] && hold && hold.dir === ARROWS[event.key]) endHold();
   });
   window.addEventListener("blur", function () { if (hold) endHold(); });
+  // 別の画面へ切り替えたら、長押し移動を残さない
+  document.addEventListener("qr-screen-visibility", function (event) {
+    if (!event.detail.visible && hold) endHold();
+  });
   window.addEventListener("resize", function () {
     cachedSlotRect = null;
     if (transition) transition.dist = 0;

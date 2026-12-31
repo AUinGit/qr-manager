@@ -208,7 +208,7 @@ input[type="color"] {
 #print-area { display: none; }
 @page { size: A4; margin: 0; }
 @media print {
-  body > *:not(#print-area) { display: none !important; }
+  .screen-doc > *:not(#print-area) { display: none !important; }
   #print-area { display: block; }
   .print-page {
     width: 210mm;

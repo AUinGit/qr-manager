@@ -11,6 +11,8 @@
  * 一時リストは sessionStorage に保持し、再読み込みで消えないようにする。 */
 (function (global) {
   "use strict";
+  // 外枠として開かれた文書では画面を動かさない（画面はiframe側）
+  if (document.documentElement.classList.contains("shell-mode")) return;
 
   /* ---------- 純粋ロジック（検証用に QRReaderCore として公開） ---------- */
 
@@ -747,6 +749,15 @@
     document.addEventListener("visibilitychange", function () {
       if (document.hidden && stream) stopCamera();
     });
+    // 別の画面へ切り替えたら、隠れたまま読み取りを続けない。
+    // 一時リストは保持され、停止時にまとめて反映される。
+    document.addEventListener("qr-screen-visibility", function (event) {
+      if (event.detail.visible || !stream) return;
+      var added = cameraSessionAdded;
+      stopCamera();
+      setStatus("カメラを停止しました。" +
+        (added ? added + "件を一時リストに追加しました。" : ""));
+    });
     // 読み取り中の凍結: 停止ボタン以外の操作・スクロール・貼り付けを
     // 捕捉段階で止める（inertとCSSの保険）。
     ["click", "submit", "input", "change", "paste", "drop", "dragover"]
@@ -969,7 +980,7 @@
     if (!jsQrPromise) {
       jsQrPromise = new Promise(function (resolve, reject) {
         var script = document.createElement("script");
-        script.src = "assets/jsqr.min.js?v=20261231y";
+        script.src = "assets/jsqr.min.js?v=20261231z";
         script.onload = function () { resolve(global.jsQR); };
         script.onerror = function () { jsQrPromise = null; reject(new Error("jsQRを読み込めませんでした")); };
         document.head.appendChild(script);

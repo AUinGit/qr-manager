@@ -69,7 +69,7 @@ function App() {
 }
 
 const rootEl = document.getElementById('index-ui-root')
-if (rootEl) {
+if (rootEl && !document.documentElement.classList.contains('shell-mode')) {
   createRoot(rootEl).render(<App />)
   const plain = document.getElementById('index-plain')
   if (plain) plain.style.display = 'none'

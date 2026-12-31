@@ -4,12 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QR読取 — QR管理</title>
-<link rel="stylesheet" href="assets/common.css?v=20261231y">
-<link rel="preload" as="script" fetchpriority="high" href="assets/reader-ui.js?v=20261231y">
-<link rel="stylesheet" href="assets/glass.css?v=20261231y">
-<link rel="stylesheet" href="assets/reader.css?v=20261231y">
+<script>document.documentElement.classList.add(new URLSearchParams(location.search).has("embed") ? "embed-mode" : "shell-mode");</script>
+<link rel="stylesheet" href="assets/common.css?v=20261231z">
+<link rel="stylesheet" href="assets/shell.css?v=20261231z">
+<link rel="preload" as="script" fetchpriority="high" href="assets/reader-ui.js?v=20261231z">
+<link rel="stylesheet" href="assets/glass.css?v=20261231z">
+<link rel="stylesheet" href="assets/reader.css?v=20261231z">
 </head>
-<body data-prefetch="assets/maker-ui.js?v=20261231y assets/maker.js?v=20261231y assets/qrcode.js?v=20261231y assets/maker.css?v=20261231y">
+<body data-initial="reader" data-prefetch="assets/index-ui.js?v=20261231z assets/maker-ui.js?v=20261231z assets/reader-ui.js?v=20261231z assets/maker.js?v=20261231z assets/reader.js?v=20261231z assets/qrcode.js?v=20261231z assets/jsqr.min.js?v=20261231z assets/maker.css?v=20261231z assets/reader.css?v=20261231z">
+<div id="qr-shell">
+  <iframe data-view="index" title="選択" data-src="index.html?embed=1" hidden allow="camera"></iframe>
+  <iframe data-view="maker" title="作成" data-src="maker.html?embed=1" hidden allow="camera"></iframe>
+  <iframe data-view="reader" title="読取" src="reader.html?embed=1" allow="camera"></iframe>
+</div>
+<div class="screen-doc">
 <header class="app-header" id="header-root">
   <span class="title plain-only">QR読取</span>
   <span class="subtitle plain-only">プリントの所在と期限の管理</span>
@@ -144,6 +152,7 @@
 /* 起動診断: reader.js が読めない／初期化で止まっても、
    ボタンが無反応にならず理由が状態表示に出るようにする。 */
 (function () {
+  if (document.documentElement.classList.contains("shell-mode")) return;
   var ready = false;
   window.__qrReaderReady = function () { ready = true; };
   function show(message) {
@@ -180,9 +189,11 @@
   }, 5000);
 })();
 </script>
-<script defer src="assets/common.js?v=20261231y"></script>
-<script defer src="assets/reader.js?v=20261231y"></script>
+<script defer src="assets/common.js?v=20261231z"></script>
+<script defer src="assets/shell.js?v=20261231z"></script>
+<script defer src="assets/reader.js?v=20261231z"></script>
 <div id="reader-ui-root"></div>
-<script defer src="assets/reader-ui.js?v=20261231y"></script>
+<script defer src="assets/reader-ui.js?v=20261231z"></script>
+</div>
 </body>
 </html>

@@ -434,4 +434,4 @@ function App() {
 }
 
 const rootEl = $('reader-ui-root')
-if (rootEl) createRoot(rootEl).render(<App />)
+if (rootEl && !document.documentElement.classList.contains('shell-mode')) createRoot(rootEl).render(<App />)
