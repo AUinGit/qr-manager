@@ -65,10 +65,10 @@ const sizes: Record<Size, string> = {
 // 面色はパネル・入力欄と同じ暖色系に統一する。公式エンジンは
 // --glass-tint を面の色として読むため、ダークで既定の黒い面に
 // ならず、茶色いパネルと色が合う（ライトは面色 #fbf6ea、
-// ダークは面色より一段明るい暖色 #3a2f1e）。
+// ダークは面色より一段明るい暖色 #463723）。
 const fallback: Record<GlassMaterial, string> = {
   clear:
-    'border border-black/10 bg-[#fbf6ea]/70 text-neutral-900 backdrop-blur-md [--glass-tint:#fbf6ea] dark:border-white/10 dark:bg-[#3a2f1e]/85 dark:text-white dark:[--glass-tint:#3a2f1e] data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
+    'border border-black/10 bg-[#fbf6ea]/70 text-neutral-900 backdrop-blur-md [--glass-tint:#fbf6ea] dark:border-white/10 dark:bg-[#463723]/85 dark:text-white dark:[--glass-tint:#463723] data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
   tinted: '',
 }
 

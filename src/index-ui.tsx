@@ -16,7 +16,7 @@ const THIN_OPTICS = {
   // 縁が周囲を映すための絵の撮影を止める（部品ごとにページを歩く）
   mirror: 0,
   shadow: 0,
-  dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
+  dark: { tintColor: '#463723', tint: 0.85, borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
 function useDark(): boolean {
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)

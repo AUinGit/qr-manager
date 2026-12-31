@@ -15,6 +15,9 @@
   /* html/body/theme-color/固定レイヤーをすべて同じ単色にそろえ、
      上端から下端まで境目なく、スクロールでも変化しない。 */
   --surface: #fbf6ea;
+  /* 公式ガラス（liquidの面）が読む面色。全ての面を同じ暖色系に
+     統一するため、ここで一括指定する（部品ごとの指定に頼らない）。 */
+  --glass-tint: #fbf6ea;
   --surface-sunken: #eadfc8;
   --text: #1c1a15;
   --muted: #655f4f;
@@ -28,6 +31,7 @@
     --accent-bright: #ffd60a;
     --bg: #241c11;
     --surface: #2b2317;
+    --glass-tint: #463723;
     --surface-sunken: #1a140d;
     --text: #f2efe4;
     --muted: #c4b899;

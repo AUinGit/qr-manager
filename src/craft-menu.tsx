@@ -14,11 +14,11 @@ import {
   SoftGlassButtonGroupItem as GlassButtonGroupItem,
   SoftGlassButtonGroupSeparator as GlassButtonGroupSeparator,
 } from './soft-glass-button'
+import { GlassMenu, GlassMenuContent, GlassMenuTrigger } from './components/liquid-glass/glass-menu'
 import {
-  GlassDialog, GlassDialogClose, GlassDialogContent,
-  GlassDialogDescription, GlassDialogFooter, GlassDialogTitle,
-  GlassDialogTrigger,
-} from './components/liquid-glass/glass-dialog'
+  GlassButtonGroup as OfficialGlassButtonGroup,
+  GlassButtonGroupItem as OfficialGlassButtonGroupItem,
+} from './components/liquid-glass/glass-button-group'
 import { GlassInput } from './components/liquid-glass/glass-input'
 import { GlassSelect } from './components/liquid-glass/glass-select'
 
@@ -30,7 +30,7 @@ const THIN_OPTICS = {
   inner: 0.2, reflection: 0.2, caustic: 0.2,
   mirror: 0,
   shadow: 0,
-  dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
+  dark: { tintColor: '#463723', tint: 0.85, borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
 const INPUT_OPTICS = { ...THIN_OPTICS, shadow: 0.05, shadowSoftness: 0.4, shadowOffset: 0.25 }
 
@@ -145,27 +145,40 @@ function CraftStatus() {
 }
 
 export function CraftMenuButton() {
+  const [open, setOpen] = useState(false)
   return (
-    <GlassDialog>
-      <GlassDialogTrigger asChild>
-        <GlassButton surface="liquid" tint={BUTTON_TINT} size="md"
-          className="craft-menu-btn w-10 px-0! text-lg leading-none"
-          aria-label="Craft連携設定" title="Craft連携設定">
-          …
-        </GlassButton>
-      </GlassDialogTrigger>
-      <GlassDialogContent optics={THIN_OPTICS}>
-        <GlassDialogTitle>Craft連携設定</GlassDialogTitle>
-        <GlassDialogDescription>
-          API URLとAPIキーはこの端末のブラウザ内にだけ保存されます。読み込み・書き込みと、ランダム発行の登録済み除外に使います。
-        </GlassDialogDescription>
-        <div className="flex min-w-0 flex-col gap-2.5 overflow-hidden">
+    // ポップアップ／ダイアログではなく、公式Button Groupの3点リーダー
+    // ボタン自体が広がって設定になる形（GlassMenu＋asChild）。
+    // グループを暖色のtintedにすると、広がった面もその色を引き継ぐ
+    // （公式の data-glass-fill）。ダークで灰色の面にならない。
+    <GlassMenu open={open} onOpenChange={setOpen}>
+      <OfficialGlassButtonGroup material="tinted" size="md"
+        className="craft-menu-btn bg-[#fbf6ea] text-neutral-900 dark:bg-[#463723] dark:text-white"
+        aria-label="Craft連携設定">
+        <GlassMenuTrigger asChild>
+          <OfficialGlassButtonGroupItem className="w-10 px-0! text-lg leading-none"
+            aria-label="Craft連携設定" title="Craft連携設定">
+            …
+          </OfficialGlassButtonGroupItem>
+        </GlassMenuTrigger>
+      </OfficialGlassButtonGroup>
+      <GlassMenuContent align="end" sideOffset={8}
+        className="w-[min(28rem,calc(100vw-2rem))]! overflow-hidden! p-5!">
+        <div className="flex min-w-0 flex-col gap-2.5 overflow-hidden"
+          onKeyDown={(e) => {
+            // 入力欄の中のキー操作をメニューのタイプアヘッド等に奪わせない
+            if (e.key !== 'Escape' && (e.target as HTMLElement).closest('input, textarea')) e.stopPropagation()
+          }}>
+          <h2 className="m-0 text-[17px] leading-[22px] font-semibold">Craft連携設定</h2>
+          <p className="m-0 text-[14px] leading-5 opacity-70">
+            API URLとAPIキーはこの端末のブラウザ内にだけ保存されます。読み込み・書き込みと、ランダム発行の登録済み除外に使います。
+          </p>
           <MirrorInput id="craft-api-url" label="API URL"
             placeholder="https://connect.craft.do/links/…/api/v1" type="url" />
           <MirrorInput id="craft-api-key" label="APIキー"
             placeholder="APIキー" type="password" />
           <DocSelect />
-          {/* 操作は公式Button Groupの形に寄せる。接続確認と読み込みは
+          {/* 操作は公式Button Groupの形。接続確認と読み込みは
               1つのガラスの体に区切り線でまとめ、書き込み（主ボタン）は
               別に立てる。スマホ幅では折り返し、文字ははみ出さない。 */}
           <div className="flex flex-wrap items-center gap-2.5">
@@ -189,11 +202,12 @@ export function CraftMenuButton() {
             </GlassButton>
           </div>
           <CraftStatus />
+          <GlassButton surface="liquid" tint={BUTTON_TINT} size="md"
+            className="w-full" onClick={() => setOpen(false)}>
+            閉じる
+          </GlassButton>
         </div>
-        <GlassDialogFooter>
-          <GlassDialogClose>閉じる</GlassDialogClose>
-        </GlassDialogFooter>
-      </GlassDialogContent>
-    </GlassDialog>
+      </GlassMenuContent>
+    </GlassMenu>
   )
 }

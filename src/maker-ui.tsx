@@ -28,7 +28,7 @@ const PRIMARY_TINT = 1
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
 const itemSurface = (_dark: boolean) => 'hybrid' as const
-const HEADER_OPTICS = { mirror: 0, shadow: 0, dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
+const HEADER_OPTICS = { mirror: 0, shadow: 0, dark: { tintColor: '#463723', tint: 0.85, borderAlpha: 0.06, outlineAlpha: 0.03 } }
 const IMPORT_OPTIONS = [{ value: 'append', label: '追加' }, { value: 'replace', label: '置き換え' }]
 const EC_OPTIONS = ['L', 'M', 'Q', 'H'].map((v) => ({ value: v, label: v }))
 const LEFT_DEFAULT = ['input', 'import', 'random']
@@ -41,7 +41,7 @@ const THIN_OPTICS = {
   mirror: 0,
   // カード／アコーディオンのガラス自体は影なし（公式既定も0）。
   shadow: 0,
-  dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
+  dark: { tintColor: '#463723', tint: 0.85, borderAlpha: 0.06, outlineAlpha: 0.03 },
 }
 // 入力欄の公式既定の影は強い（shadow 1.74、softness 4.17、offset 1.82）。
 // 濁りになるため大きく弱める。
