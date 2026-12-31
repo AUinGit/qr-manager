@@ -4,8 +4,6 @@
  * データと設定は localStorage に自動保存する。 */
 (function () {
   "use strict";
-  // 外枠として開かれた文書では画面を動かさない（画面はiframe側）
-  if (document.documentElement.classList.contains("shell-mode")) return;
   var clamp = QRCommon.clamp;
 
   var PAGE_W = 210, PAGE_H = 297, LABEL = 20, COLS = 7, ROWS = 10;
@@ -695,7 +693,7 @@
       state.selection = clamp(state.selection, 0, maxIndex());
     });
   }
-  var dropZone = document.getElementById("drop-zone");
+  var dropZone = document.getElementById("maker-drop-zone");
   var fileInput = document.getElementById("file-input");
   dropZone.addEventListener("click", function () { fileInput.click(); });
   dropZone.addEventListener("keydown", function (event) {
@@ -858,6 +856,7 @@
   /* ---------- キーボード ---------- */
   var ARROWS = { ArrowRight: "right", ArrowLeft: "left", ArrowDown: "down", ArrowUp: "up" };
   document.addEventListener("keydown", function (event) {
+    if (document.documentElement.dataset.screen !== "maker") return;
     var target = event.target;
     // 隠れた結線用要素（.native-staging内）は入力欄として扱わない。
     // ここにフォーカスがあると矢印キーの単押し・長押しが効かなくなる
@@ -895,12 +894,19 @@
     }
   });
   document.addEventListener("keyup", function (event) {
+    if (document.documentElement.dataset.screen !== "maker") return;
     if (ARROWS[event.key] && hold && hold.dir === ARROWS[event.key]) endHold();
   });
   window.addEventListener("blur", function () { if (hold) endHold(); });
-  // 別の画面へ切り替えたら、長押し移動を残さない
+  // 別の画面へ切り替えたら長押し移動を残さず、戻ったら枠を取り直す
   document.addEventListener("qr-screen-visibility", function (event) {
-    if (!event.detail.visible && hold) endHold();
+    if (!event.detail || event.detail.view !== "maker") return;
+    if (!event.detail.visible) {
+      if (hold) endHold();
+    } else {
+      cachedSlotRect = null;
+      drawFrame();
+    }
   });
   window.addEventListener("resize", function () {
     cachedSlotRect = null;

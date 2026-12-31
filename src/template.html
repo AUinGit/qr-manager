@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!-- 生成物: src/template.html と src/screens/（選択・作成・読取の内容を
+     分けて書いたファイル）から src/build.mjs が組み立てる。
+     このファイルは直接編集しない。内容の編集は src/screens/ で行う。
+     3画面を1つの文書に保持するため、切り替えで読み込み直さず、
+     素の平面表示も出ない。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<script>
+/* 最初の描画前に、開いた画面と起動中状態を決める。
+   起動中は背景だけを見せ、素の平面表示を出さない（app.css）。 */
+(function () {
+  var file = location.pathname.split("/").pop();
+  var view = file === "maker.html" ? "maker"
+    : file === "reader.html" ? "reader" : "index";
+  document.documentElement.dataset.screen = view;
+  document.documentElement.classList.add("app-booting");
+})();
+</script>
+<link rel="stylesheet" href="assets/common.css?v={{V}}">
+<link rel="stylesheet" href="assets/glass.css?v={{V}}">
+<link rel="stylesheet" href="assets/maker.css?v={{V}}">
+<link rel="stylesheet" href="assets/reader.css?v={{V}}">
+<link rel="stylesheet" href="assets/app.css?v={{V}}">
+<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v={{V}}">
+<style>
+/* スマホ臨界CSS（作成画面）：外部CSSのキャッシュずれでも崩れないよう内蔵 */
+@media (max-width: 760px) {
+  html[data-screen="maker"], html[data-screen="maker"] body { overflow-x: hidden !important; }
+  #screen-maker .app-header { flex-wrap: nowrap !important; gap: 6px !important; }
+  #screen-maker .header-subtitle, #screen-maker .header-save { display: none !important; }
+  #screen-maker .header-card { flex: none !important; min-width: 0 !important; white-space: nowrap !important; }
+  #screen-maker .layout { flex-direction: column !important; }
+  #screen-maker .sidebar { width: 100% !important; grid-template-columns: minmax(0,1fr) !important; }
+  #screen-maker #bottom-root { position: static !important; margin-top: 10px !important; }
+  #screen-maker .bottom-bar-wrap, #screen-maker .bottom-groups { max-width: 100% !important; width: 100% !important; }
+  #screen-maker .bottom-groups { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 6px !important; }
+  #screen-maker .bottom-groups > * { max-width: 100% !important; }
+  #screen-maker .sheet-viewport { container-type: normal !important; }
+  #screen-maker .sheet-slot { width: min(100%, 520px) !important; }
+}
+</style>
+</head>
+<body data-initial="{{INITIAL}}">
+<section class="screen" id="screen-index" data-screen="index" aria-label="選択">
+{{INDEX}}
+</section>
+<section class="screen" id="screen-maker" data-screen="maker" aria-label="作成">
+{{MAKER}}
+</section>
+<section class="screen" id="screen-reader" data-screen="reader" aria-label="読取">
+{{READER}}
+</section>
+<script>
+/* 起動診断: reader.js が読めない／初期化で止まっても、
+   ボタンが無反応にならず理由が状態表示に出るようにする。 */
+(function () {
+  var ready = false;
+  window.__qrReaderReady = function () { ready = true; };
+  function show(message) {
+    var el = document.getElementById("status");
+    if (el) el.textContent = message;
+  }
+  window.addEventListener("error", function (e) {
+    var target = e.target || {};
+    var src = target.src || target.href || "";
+    if (src) {
+      show("ファイルを読み込めませんでした（" + src.split("/").pop() +
+           "）。通信を確認して再読み込みしてください。");
+    } else if (e.message) {
+      show("エラーが発生しました（" + e.message + "）。再読み込みしてください。");
+    }
+  }, true);
+  window.addEventListener("unhandledrejection", function (e) {
+    var reason = e.reason || {};
+    show("エラーが発生しました（" + (reason.message || reason) +
+         "）。再読み込みしてください。");
+  });
+  var btn = document.getElementById("toggle-camera");
+  if (btn) {
+    btn.addEventListener("click", function () {
+      if (!ready) {
+        show("まだ読み込みが終わっていません。数秒待つか、再読み込みしてください。");
+      }
+    });
+  }
+  setTimeout(function () {
+    if (!ready) {
+      show("読み込みが完了しませんでした。通信を確認して再読み込みしてください。");
+    }
+  }, 8000);
+})();
+</script>
+<script defer src="assets/common.js?v={{V}}"></script>
+<script defer src="assets/app.js?v={{V}}"></script>
+<script defer src="assets/qrcode.js?v={{V}}"></script>
+<script defer src="assets/maker.js?v={{V}}"></script>
+<script defer src="assets/reader.js?v={{V}}"></script>
+<script defer src="assets/app-ui.js?v={{V}}"></script>
+</body>
+</html>

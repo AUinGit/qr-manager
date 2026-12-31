@@ -1,4 +1,4 @@
-// reader-ui.tsx — reader.html の見た目層。
+// reader-ui.tsx — 読取画面の見た目層（app-ui.tsxが3画面分をまとめて描く）。
 // 部品は公式Liquid Glass UI（src/components/liquid-glass/、改変なし）をそのまま使い、
 // カスタマイズはpropsとclassNameのみ。機能ロジックは既存assets/reader.jsが持ち、
 // ここは素の要素（reader.jsが結線済み）への橋渡しと、動的に描かれる一覧の
@@ -12,7 +12,6 @@ import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { GlassButton } from './components/liquid-glass/glass-button'
 import { GlassCard } from './components/liquid-glass/glass-card'
 import { GlassInput } from './components/liquid-glass/glass-input'
-import { GlassStyles } from './components/liquid-glass/glass-layer'
 import { Checkbox } from './components/liquid-glass/controls/Checkbox'
 
 const AMBER = '#f5b301'
@@ -358,7 +357,7 @@ function DynamicInput({ input }: { input: HTMLInputElement }) {
   )
 }
 
-function App() {
+export function ReaderApp() {
   const dark = useDark()
   useEffect(() => {
     document.body.classList.add('glass-on')
@@ -392,8 +391,7 @@ function App() {
   }, [])
   return (
     <>
-      <GlassStyles />
-      <Portal id="header-root"><Header /></Portal>
+      <Portal id="reader-header-root"><Header /></Portal>
       <Portal id="scan-actions-root"><ScanActions /></Portal>
       <Portal id="manual-root"><ManualRow /></Portal>
       <Portal id="reset-root">
@@ -433,5 +431,3 @@ function App() {
   )
 }
 
-const rootEl = $('reader-ui-root')
-if (rootEl && !document.documentElement.classList.contains('shell-mode')) createRoot(rootEl).render(<App />)

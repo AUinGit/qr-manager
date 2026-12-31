@@ -11,8 +11,6 @@
  * 一時リストは sessionStorage に保持し、再読み込みで消えないようにする。 */
 (function (global) {
   "use strict";
-  // 外枠として開かれた文書では画面を動かさない（画面はiframe側）
-  if (document.documentElement.classList.contains("shell-mode")) return;
 
   /* ---------- 純粋ロジック（検証用に QRReaderCore として公開） ---------- */
 
@@ -622,7 +620,7 @@
     document.body.classList.add("camera-scanning");
     // 停止ボタン以外を操作不能にする（見た目は変えない）。
     frozenInertEls = [];
-    var targets = [$("header-root"), $("drop-zone"),
+    var targets = [$("reader-header-root"), $("drop-zone"),
       $("manual-root"), $("manual-form")];
     // ガラス表示時はsectionがGlassCardの中へ移っているため子孫で探す
     var panels = document.querySelectorAll(".reader-main section.panel");
@@ -752,6 +750,7 @@
     // 別の画面へ切り替えたら、隠れたまま読み取りを続けない。
     // 一時リストは保持され、停止時にまとめて反映される。
     document.addEventListener("qr-screen-visibility", function (event) {
+      if (!event.detail || event.detail.view !== "reader") return;
       if (event.detail.visible || !stream) return;
       var added = cameraSessionAdded;
       stopCamera();
@@ -980,7 +979,7 @@
     if (!jsQrPromise) {
       jsQrPromise = new Promise(function (resolve, reject) {
         var script = document.createElement("script");
-        script.src = "assets/jsqr.min.js?v=20261231z";
+        script.src = "assets/jsqr.min.js?v=20261231aa";
         script.onload = function () { resolve(global.jsQR); };
         script.onerror = function () { jsQrPromise = null; reject(new Error("jsQRを読み込めませんでした")); };
         document.head.appendChild(script);
@@ -1172,6 +1171,7 @@
       handleImageFiles(e.dataTransfer.files);
     });
     document.addEventListener("paste", function (e) {
+      if (document.documentElement.dataset.screen !== "reader") return;
       var files = e.clipboardData && e.clipboardData.files;
       if (files && files.length) handleImageFiles(files);
     });

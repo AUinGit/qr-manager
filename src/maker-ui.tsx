@@ -1,9 +1,8 @@
-// maker-ui.tsx — maker.html の見た目層。
+// maker-ui.tsx — 作成画面の見た目層（app-ui.tsxが3画面分をまとめて描く）。
 // 部品は公式Liquid Glass UI（src/components/liquid-glass/、改変なし）をそのまま使い、
 // カスタマイズはpropsとclassNameのみ。機能ロジックは既存assets/maker.jsが持ち、
 // ここは非表示の素の要素（maker.jsが結線済み）への橋渡しだけを行う。
 import { memo, useEffect, useRef, useState } from 'react'
-import { createRoot } from 'react-dom/client'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 
 import { GlassAccordion, GlassAccordionContent, GlassAccordionItem, GlassAccordionTrigger } from './components/liquid-glass/glass-accordion'
@@ -13,7 +12,6 @@ import { GlassCard } from './components/liquid-glass/glass-card'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger } from './components/liquid-glass/glass-dialog'
 import { GlassInput } from './components/liquid-glass/glass-input'
 import { GlassSelect } from './components/liquid-glass/glass-select'
-import { GlassStyles } from './components/liquid-glass/glass-layer'
 import { GlassTabs } from './components/liquid-glass/glass-tabs'
 import { RangeSlider } from './components/liquid-glass/controls/RangeSlider'
 import { Switch } from './components/liquid-glass/controls/Switch'
@@ -126,7 +124,16 @@ function useSnap(): Snap {
         setSnap(next)
       }
     }
-    const schedule = () => { if (!raf) raf = requestAnimationFrame(flush) }
+    const schedule = () => {
+      // 他の画面を表示している間は描画しない（戻ったときに取り直す）
+      if (document.documentElement.dataset.screen !== 'maker') return
+      if (!raf) raf = requestAnimationFrame(flush)
+    }
+    const onScreen = (e: Event) => {
+      const d = (e as CustomEvent).detail
+      if (d && d.view === 'maker' && d.visible) schedule()
+    }
+    document.addEventListener('qr-screen-visibility', onScreen)
     const mo = new MutationObserver(schedule)
     // 文字が変わる表示
     for (const id of ['count-label', 'save-state', 'page-label',
@@ -158,6 +165,7 @@ function useSnap(): Snap {
       document.removeEventListener('input', schedule, true)
       document.removeEventListener('change', schedule, true)
       document.removeEventListener('visibilitychange', onVisible)
+      document.removeEventListener('qr-screen-visibility', onScreen)
       if (raf) cancelAnimationFrame(raf)
     }
   }, [])
@@ -489,7 +497,7 @@ const BottomBar = memo(function BottomBar({ page, selection, prevDis, nextDis, u
   )
 })
 
-function App() {
+export function MakerApp() {
   const snap = useSnap()
   const dark = useDark()
   // 素のドロップ枠・貼り付け欄・色欄は公式部品がないため、素の要素をそのまま差し込む
@@ -498,13 +506,12 @@ function App() {
       const el = $(id); const slot = $(slotId)
       if (el && slot && el.parentElement !== slot) slot.appendChild(el)
     }
-    move('drop-zone', 'drop-zone-slot')
+    move('maker-drop-zone', 'drop-zone-slot')
     move('paste-area', 'paste-slot')
     move('color-fields', 'color-slot')
   })
   return (
     <>
-      <GlassStyles />
       <Portal id="header-root"><Header count={snap.count} save={snap.save} /></Portal>
       <Portal id="sidebar-root"><Sidebar snap={snap} dark={dark} /></Portal>
       <Portal id="bottom-root">
@@ -524,5 +531,3 @@ function Portal({ id, children }: { id: string; children: React.ReactNode }) {
   return host ? createPortal(children, host) : null
 }
 
-const rootEl = $('maker-ui-root')
-if (rootEl && !document.documentElement.classList.contains('shell-mode')) createRoot(rootEl).render(<App />)

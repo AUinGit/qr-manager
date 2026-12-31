@@ -1,0 +1,131 @@
+<!-- 読取画面の内容。ここを編集する（生成先のreader.html等は直接編集しない）。
+     素の要素はreader.jsの結線先で、見た目は公式Liquid Glassが担う。 -->
+<header class="app-header" id="reader-header-root">
+  <span class="title plain-only">QR読取</span>
+  <span class="subtitle plain-only">プリントの所在と期限の管理</span>
+  <span class="spacer"></span>
+  <a class="back-link plain-only" href="index.html">← 選択へ戻る</a>
+</header>
+
+<main class="reader-main">
+
+  <!-- 読み取り -->
+  <section class="panel" aria-labelledby="scan-heading">
+    <h2 id="scan-heading">読み取り</h2>
+
+    <div class="camera-frame" id="camera-frame">
+      <div class="camera-placeholder" id="camera-placeholder">
+        <span class="camera-icon" aria-hidden="true">◎</span>
+        <p>カメラは停止中</p>
+        <p class="note">「カメラを起動」を押すと、背面カメラで連続してQRコードを読み取ります。</p>
+      </div>
+      <video id="camera-video" playsinline muted hidden></video>
+      <div class="scan-guide" id="scan-guide" hidden></div>
+      <canvas class="scan-overlay" id="scan-overlay" hidden></canvas>
+      <div class="camera-count" id="camera-count" hidden>一時リスト 0件（今回 +0）</div>
+    </div>
+    <p class="scan-legend" id="scan-legend" hidden>
+      <span class="legend-item"><span class="legend-swatch is-new"></span>新しく記録</span>
+      <span class="legend-item"><span class="legend-swatch is-known"></span>記録済み（一時リスト）</span>
+      <span class="legend-item"><span class="legend-swatch is-invalid"></span>対象外（英数字でない）</span>
+    </p>
+
+    <div id="scan-actions-root"></div>
+    <div class="reader-actions plain-only">
+      <button class="btn primary" id="toggle-camera" type="button">カメラを起動</button>
+      <button class="btn" id="pick-images" type="button">画像から読み取る</button>
+      <input type="file" id="image-input" accept="image/*" multiple hidden>
+    </div>
+
+    <div class="drop-zone" id="drop-zone" tabindex="0" role="button"
+         aria-label="画像をドロップ、またはクリックして選択">
+      画像をここにドロップ（複数可）／クリックして選択
+    </div>
+
+    <div id="manual-root"></div>
+    <form class="manual-row plain-only" id="manual-form">
+      <input class="field" id="manual-id" type="text" inputmode="text"
+             autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="IDを手入力（英数字）" aria-label="IDを手入力">
+      <button class="btn" type="submit">追加</button>
+    </form>
+
+    <p class="status" id="status" role="status" aria-live="polite">読み込み中…</p>
+  </section>
+
+  <!-- 一時リストと一括操作 -->
+  <section class="panel" aria-labelledby="temp-heading">
+    <div class="panel-head">
+      <h2 id="temp-heading">読み取ったもの <span class="count" id="temp-count">0件</span></h2>
+      <span id="reset-root"></span>
+      <button class="btn danger plain-only" id="reset-temp" type="button">リセット</button>
+    </div>
+    <p class="note">読み取ったIDはここに一時的にたまります。内容を確認してから、下の一括変更や各項目の編集で登録・変更してください。同じIDは重複して入りません。</p>
+
+    <div id="temp-list" class="item-list"></div>
+    <p class="empty-note" id="temp-empty">まだ読み取っていません。</p>
+
+    <form class="bulk-form" id="bulk-form">
+      <h3>一括変更</h3>
+      <p class="note">入力した項目だけを、一時リストの全件に適用します。空欄の項目は変更しません。未登録のIDはこの適用で登録されます。</p>
+      <div class="form-grid">
+        <div id="bulk-location-root"></div>
+        <label class="plain-only">所在
+          <input class="field plain-only" id="bulk-location" type="text" list="location-list"
+                 placeholder="例：家・机" autocomplete="off">
+        </label>
+        <div id="bulk-deadline-root"></div>
+        <label class="plain-only">期限（yyyymmdd）
+          <input class="field plain-only" id="bulk-deadline" type="text" inputmode="numeric"
+                 maxlength="8" placeholder="例：20260115" autocomplete="off">
+        </label>
+        <div id="bulk-name-root"></div>
+        <label class="plain-only">名称
+          <input class="field plain-only" id="bulk-name" type="text" placeholder="教材名" autocomplete="off">
+        </label>
+        <div id="bulk-subject-root"></div>
+        <label class="plain-only">教科
+          <input class="field plain-only" id="bulk-subject" type="text" list="subject-list"
+                 placeholder="例：数学" autocomplete="off">
+        </label>
+        <div id="bulk-note-root" class="wide"></div>
+        <label class="wide plain-only">注釈
+          <input class="field plain-only" id="bulk-note" type="text" placeholder="自由なメモ" autocomplete="off">
+        </label>
+      </div>
+      <div id="bulk-checks-root"></div>
+      <label class="check-row plain-only">
+        <input type="checkbox" id="bulk-clear-deadline"> 期限を消す（全件）
+      </label>
+      <label class="check-row plain-only">
+        <input type="checkbox" id="bulk-reset-after" checked> 適用後に一時リストを空にする
+      </label>
+      <p class="form-error" id="bulk-error" role="alert"></p>
+      <div id="bulk-submit-root"></div>
+      <button class="btn primary wide-btn plain-only" type="submit">一時リストの全件に適用</button>
+    </form>
+  </section>
+
+  <!-- 登録済み一覧とデータ入出力 -->
+  <section class="panel" aria-labelledby="all-heading">
+    <div class="panel-head">
+      <h2 id="all-heading">登録済み <span class="count" id="all-count">0件</span></h2>
+    </div>
+    <div id="search-root"></div>
+    <input class="field plain-only" id="search" type="search" placeholder="名称・ID・所在・教科で検索" aria-label="登録済みを検索">
+    <div id="all-list" class="item-list"></div>
+    <p class="empty-note" id="all-empty">登録はまだありません。</p>
+
+    <h3>データの保存と読み込み</h3>
+    <p class="note">情報はこのブラウザ内に自動保存されます。JSONファイルに書き出して保管したり、別の端末で読み込んだりできます。読み込みは同じIDを上書きして取り込みます。</p>
+    <div id="data-actions-root"></div>
+    <div class="reader-actions plain-only">
+      <button class="btn" id="export-json" type="button">JSONに書き出す</button>
+      <button class="btn" id="pick-json" type="button">JSONを読み込む</button>
+      <input type="file" id="json-input" accept=".json,application/json" hidden>
+    </div>
+  </section>
+
+  <datalist id="location-list"></datalist>
+  <datalist id="subject-list"></datalist>
+</main>

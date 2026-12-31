@@ -1,0 +1,31 @@
+/* app.css — 3画面を1つの文書で保持する形の土台。
+   起動中は素の平面表示を見せず背景だけにし、ガラスが描かれてから
+   最初の画面を出す。起動中の全画面は実寸で重ねて隠すため、
+   ガラス部品は表示前に正しい大きさで描かれ、切り替え時に
+   平面表示や読み込み直しが出ない。 */
+
+/* 画面の出し分け（切り替えは表示だけ。状態は保持される） */
+.screen[hidden] { display: none !important; }
+#app-ui-root { display: contents; }
+
+/* 起動中：背景だけ。全画面は実寸のまま見えなくして重ねる。
+   display:noneにするとガラスが大きさ0で描かれてしまうため、
+   visibilityで隠してレイアウトは保つ。 */
+html.app-booting, html.app-booting body {
+  height: 100%;
+  overflow: hidden;
+}
+html.app-booting .screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* ガラス表示時は素の選択画面を隠す（ガラス版が正本） */
+body.glass-on #index-plain { display: none !important; }
+
+@media print {
+  /* 印刷は作成画面のシートだけ（maker.css側でも絞る） */
+  #screen-index, #screen-reader { display: none !important; }
+}

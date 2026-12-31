@@ -1,11 +1,12 @@
-/* maker.css — QR作成画面（maker.html）専用スタイル
+/* maker.css — QR作成画面専用スタイル（1文書に3画面あるため、
+   他画面とぶつかる指定は #screen-maker に絞る）
    スペース版と同じ配置：プレビュー左、設定サイドバー右（2列のアコーディオンタイル）、
    下部はプレビュー上に浮遊するバー。部品自体は公式Liquid Glass（assets/glass.css）。
    ページ自体は縦スクロール禁止。 */
-html, body { height: 100%; overflow: hidden; }
-body { display: flex; flex-direction: column; height: 100dvh; }
+html[data-screen="maker"], html[data-screen="maker"] body { height: 100%; overflow: hidden; }
+#screen-maker { display: flex; flex-direction: column; height: 100dvh; }
 
-.app-header { flex: none; padding: 12px 14px 0; flex-wrap: wrap; gap: 8px; }
+#screen-maker .app-header { flex: none; padding: 12px 14px 0; flex-wrap: wrap; gap: 8px; }
 .header-card { flex: none; max-width: 100%; }
 
 .layout {
@@ -119,13 +120,13 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 .row { display: flex; gap: 8px; align-items: center; }
 .row > * { min-width: 0; }
 .grow { flex: 1; }
-.note { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0; }
+#screen-maker .note { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0; }
 .warn { font-size: 12px; color: var(--danger); line-height: 1.55; margin: 0; }
 #color-fields { display: flex; flex-direction: column; gap: 8px; }
 #color-fields label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 3px; }
 
 /* 公式部品がない素の部品（ドロップ枠・貼り付け欄・色欄） */
-.drop-zone {
+#screen-maker .drop-zone {
   border: 0.5px dashed color-mix(in srgb, var(--border) 55%, transparent);
   border-radius: var(--radius-control);
   padding: 16px 12px;
@@ -135,7 +136,7 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   cursor: pointer;
   transition: border-color 0.12s ease, background 0.12s ease;
 }
-.drop-zone:hover, .drop-zone.dragover {
+#screen-maker .drop-zone:hover, #screen-maker .drop-zone.dragover {
   border-color: var(--accent);
   background: var(--surface-sunken);
   color: var(--text);
@@ -162,9 +163,9 @@ input[type="color"] {
 /* スマホ：縦積み。ページ自体は自然に縦スクロールし、横スクロールは出さない。
    下部バーはプレビューに重ねず、その下に置いてグループごとに折り返す。 */
 @media (max-width: 760px) {
-  html, body { overflow-x: hidden; overflow-y: auto; height: auto; }
-  body { height: auto; min-height: 100dvh; }
-  .app-header { padding: 10px 10px 0; flex-wrap: nowrap; gap: 6px; }
+  html[data-screen="maker"], html[data-screen="maker"] body { overflow-x: hidden; overflow-y: auto; height: auto; }
+  #screen-maker { height: auto; min-height: 100dvh; }
+  #screen-maker .app-header { padding: 10px 10px 0; flex-wrap: nowrap; gap: 6px; }
   .header-card { flex: none; min-width: 0; white-space: nowrap; }
   .header-subtitle, .header-save { display: none !important; }
   .layout {
@@ -199,7 +200,7 @@ input[type="color"] {
   .sidebar-col { min-width: 0; }
   /* 入力欄は16px以上にして、タップ時の自動ズームを防ぐ */
   .sidebar input, .sidebar textarea, .sidebar select { font-size: 16px; }
-  .drop-zone { padding: 18px 10px; }
+  #screen-maker .drop-zone { padding: 18px 10px; }
   textarea.field { height: 72px; }
   input[type="color"] { width: 48px; height: 44px; }
 }
@@ -208,7 +209,7 @@ input[type="color"] {
 #print-area { display: none; }
 @page { size: A4; margin: 0; }
 @media print {
-  .screen-doc > *:not(#print-area) { display: none !important; }
+  #screen-maker > *:not(#print-area) { display: none !important; }
   #print-area { display: block; }
   .print-page {
     width: 210mm;

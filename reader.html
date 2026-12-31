@@ -1,24 +1,170 @@
 <!DOCTYPE html>
+<!-- 生成物: src/template.html と src/screens/（選択・作成・読取の内容を
+     分けて書いたファイル）から src/build.mjs が組み立てる。
+     このファイルは直接編集しない。内容の編集は src/screens/ で行う。
+     3画面を1つの文書に保持するため、切り替えで読み込み直さず、
+     素の平面表示も出ない。 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QR読取 — QR管理</title>
-<script>document.documentElement.classList.add(new URLSearchParams(location.search).has("embed") ? "embed-mode" : "shell-mode");</script>
-<link rel="stylesheet" href="assets/common.css?v=20261231z">
-<link rel="stylesheet" href="assets/shell.css?v=20261231z">
-<link rel="preload" as="script" fetchpriority="high" href="assets/reader-ui.js?v=20261231z">
-<link rel="stylesheet" href="assets/glass.css?v=20261231z">
-<link rel="stylesheet" href="assets/reader.css?v=20261231z">
+<script>
+/* 最初の描画前に、開いた画面と起動中状態を決める。
+   起動中は背景だけを見せ、素の平面表示を出さない（app.css）。 */
+(function () {
+  var file = location.pathname.split("/").pop();
+  var view = file === "maker.html" ? "maker"
+    : file === "reader.html" ? "reader" : "index";
+  document.documentElement.dataset.screen = view;
+  document.documentElement.classList.add("app-booting");
+})();
+</script>
+<link rel="stylesheet" href="assets/common.css?v=20261231aa">
+<link rel="stylesheet" href="assets/glass.css?v=20261231aa">
+<link rel="stylesheet" href="assets/maker.css?v=20261231aa">
+<link rel="stylesheet" href="assets/reader.css?v=20261231aa">
+<link rel="stylesheet" href="assets/app.css?v=20261231aa">
+<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231aa">
+<style>
+/* スマホ臨界CSS（作成画面）：外部CSSのキャッシュずれでも崩れないよう内蔵 */
+@media (max-width: 760px) {
+  html[data-screen="maker"], html[data-screen="maker"] body { overflow-x: hidden !important; }
+  #screen-maker .app-header { flex-wrap: nowrap !important; gap: 6px !important; }
+  #screen-maker .header-subtitle, #screen-maker .header-save { display: none !important; }
+  #screen-maker .header-card { flex: none !important; min-width: 0 !important; white-space: nowrap !important; }
+  #screen-maker .layout { flex-direction: column !important; }
+  #screen-maker .sidebar { width: 100% !important; grid-template-columns: minmax(0,1fr) !important; }
+  #screen-maker #bottom-root { position: static !important; margin-top: 10px !important; }
+  #screen-maker .bottom-bar-wrap, #screen-maker .bottom-groups { max-width: 100% !important; width: 100% !important; }
+  #screen-maker .bottom-groups { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 6px !important; }
+  #screen-maker .bottom-groups > * { max-width: 100% !important; }
+  #screen-maker .sheet-viewport { container-type: normal !important; }
+  #screen-maker .sheet-slot { width: min(100%, 520px) !important; }
+}
+</style>
 </head>
-<body data-initial="reader" data-prefetch="assets/index-ui.js?v=20261231z assets/maker-ui.js?v=20261231z assets/reader-ui.js?v=20261231z assets/maker.js?v=20261231z assets/reader.js?v=20261231z assets/qrcode.js?v=20261231z assets/jsqr.min.js?v=20261231z assets/maker.css?v=20261231z assets/reader.css?v=20261231z">
-<div id="qr-shell">
-  <iframe data-view="index" title="選択" data-src="index.html?embed=1" hidden allow="camera"></iframe>
-  <iframe data-view="maker" title="作成" data-src="maker.html?embed=1" hidden allow="camera"></iframe>
-  <iframe data-view="reader" title="読取" src="reader.html?embed=1" allow="camera"></iframe>
+<body data-initial="reader">
+<section class="screen" id="screen-index" data-screen="index" aria-label="選択">
+<!-- 選択画面の内容。ここを編集する（生成先のindex.html等は直接編集しない）。
+     ビルド時に作成・読取の内容と一緒に1つの文書へ組み立てられ、
+     indexで押すとその内容がその場に表示される（読み込み直しなし）。 -->
+<div id="app-ui-root"></div>
+<main class="center-wrap" id="index-plain">
+  <h1>QR管理</h1>
+  <p class="lead">学習プリント用QRコードシールの作成と読み取り</p>
+  <nav class="choice-grid">
+    <a class="choice-card" href="maker.html">
+      <span class="icon" aria-hidden="true">▦</span>
+      <span class="name">作成</span>
+      <span class="desc">エーワン31555（20×20mm・70面）の配置でQRコードラベルを作り、PDF・PNG・JPEG書き出しとプリントができます。</span>
+    </a>
+    <a class="choice-card" href="reader.html">
+      <span class="icon" aria-hidden="true">◎</span>
+      <span class="name">読取</span>
+      <span class="desc">カメラや画像からQRコードを読み取り、プリントの所在・期限・名称を管理します。</span>
+    </a>
+  </nav>
+</main>
+</section>
+<section class="screen" id="screen-maker" data-screen="maker" aria-label="作成">
+<!-- 作成画面の内容。ここを編集する（生成先のmaker.html等は直接編集しない）。
+     素の要素はmaker.jsの結線先で、見た目は公式Liquid Glassが担う。 -->
+<header class="app-header" id="header-root"></header>
+
+<div class="layout">
+  <main class="preview-area">
+    <div class="sheet-viewport" id="sheet-viewport">
+      <div class="sheet-slot" id="sheet-slot"></div>
+    </div>
+    <div id="bottom-root"></div>
+  </main>
+
+  <aside class="sidebar" id="sidebar-root"></aside>
 </div>
-<div class="screen-doc">
-<header class="app-header" id="header-root">
+
+<!-- 素の要素：maker.jsの結線先。見た目はmaker-ui（公式Liquid Glass）が担い、
+     ここへ橋渡しする。ドロップ枠・貼り付け欄・色欄は公式部品がないため
+     素のままサイドバーへ差し込まれる。 -->
+<div class="native-staging" aria-hidden="true">
+  <span id="count-label">0件</span>
+  <span id="save-state"></span>
+  <span id="page-label">1 / 1</span>
+  <span id="selection-label"></span>
+  <span id="cell-label">選択中のマス</span>
+  <span id="size-value"></span>
+  <p id="overflow-warn" hidden></p>
+
+  <input id="seq-input" type="text" autocomplete="off" tabindex="-1">
+  <button id="seq-add" tabindex="-1">追加</button>
+  <input id="cell-input" type="text" autocomplete="off" tabindex="-1">
+  <button id="delete-btn" tabindex="-1">削除</button>
+  <button id="clear-all" tabindex="-1">すべて消去</button>
+
+  <input type="file" id="file-input" accept=".csv,.txt,text/csv,text/plain" hidden>
+  <div id="import-mode" role="group" aria-label="取り込み方">
+    <button data-value="append" class="active" tabindex="-1">追加</button>
+    <button data-value="replace" tabindex="-1">置き換え</button>
+  </div>
+  <button id="paste-import" tabindex="-1">貼り付けを取り込む</button>
+  <button id="comma-switch" role="switch" aria-checked="false" tabindex="-1"></button>
+
+  <input type="range" id="size-slider" min="0.1" max="1" step="0.01" tabindex="-1">
+  <div id="ec-segmented" role="group" aria-label="誤り訂正レベル">
+    <button data-value="L" tabindex="-1">L</button>
+    <button data-value="M" tabindex="-1">M</button>
+    <button data-value="Q" tabindex="-1">Q</button>
+    <button data-value="H" tabindex="-1">H</button>
+  </div>
+  <select id="version-select" tabindex="-1"></select>
+  <select id="direction-select" tabindex="-1"></select>
+  <button id="numbers-switch" role="switch" aria-checked="true" tabindex="-1"></button>
+  <button id="frames-switch" role="switch" aria-checked="true" tabindex="-1"></button>
+
+  <button id="prev-page" tabindex="-1">←</button>
+  <button id="next-page" tabindex="-1">→</button>
+  <button id="undo-btn" tabindex="-1">取り消し</button>
+  <button id="redo-btn" tabindex="-1">やり直し</button>
+  <button id="export-pdf" tabindex="-1">PDF</button>
+  <button id="export-png" tabindex="-1">PNG</button>
+  <button id="export-jpeg" tabindex="-1">JPEG</button>
+  <button id="print-btn" tabindex="-1">プリント</button>
+
+  <div id="clear-dialog">
+    <button id="clear-cancel" tabindex="-1">キャンセル</button>
+    <button id="clear-confirm" tabindex="-1">消去する</button>
+  </div>
+
+  <!-- ここから下はサイドバーへ差し込まれる素の部品 -->
+  <div class="drop-zone" id="maker-drop-zone" role="button" tabindex="0">
+    CSV／テキストファイルをクリックして選択、またはドロップ
+  </div>
+  <textarea class="field" id="paste-area"
+    placeholder="ここに貼り付けても取り込めます（1行に1件）"></textarea>
+  <div id="color-fields">
+    <div>
+      <label>前景色</label>
+      <div class="row">
+        <input type="color" id="fg-color">
+        <input class="field hex-field grow" id="fg-hex" maxlength="7" autocomplete="off">
+      </div>
+    </div>
+    <div>
+      <label>背景色</label>
+      <div class="row">
+        <input type="color" id="bg-color">
+        <input class="field hex-field grow" id="bg-hex" maxlength="7" autocomplete="off">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="print-area"></div>
+</section>
+<section class="screen" id="screen-reader" data-screen="reader" aria-label="読取">
+<!-- 読取画面の内容。ここを編集する（生成先のreader.html等は直接編集しない）。
+     素の要素はreader.jsの結線先で、見た目は公式Liquid Glassが担う。 -->
+<header class="app-header" id="reader-header-root">
   <span class="title plain-only">QR読取</span>
   <span class="subtitle plain-only">プリントの所在と期限の管理</span>
   <span class="spacer"></span>
@@ -147,12 +293,11 @@
   <datalist id="location-list"></datalist>
   <datalist id="subject-list"></datalist>
 </main>
-
+</section>
 <script>
 /* 起動診断: reader.js が読めない／初期化で止まっても、
    ボタンが無反応にならず理由が状態表示に出るようにする。 */
 (function () {
-  if (document.documentElement.classList.contains("shell-mode")) return;
   var ready = false;
   window.__qrReaderReady = function () { ready = true; };
   function show(message) {
@@ -186,14 +331,14 @@
     if (!ready) {
       show("読み込みが完了しませんでした。通信を確認して再読み込みしてください。");
     }
-  }, 5000);
+  }, 8000);
 })();
 </script>
-<script defer src="assets/common.js?v=20261231z"></script>
-<script defer src="assets/shell.js?v=20261231z"></script>
-<script defer src="assets/reader.js?v=20261231z"></script>
-<div id="reader-ui-root"></div>
-<script defer src="assets/reader-ui.js?v=20261231z"></script>
-</div>
+<script defer src="assets/common.js?v=20261231aa"></script>
+<script defer src="assets/app.js?v=20261231aa"></script>
+<script defer src="assets/qrcode.js?v=20261231aa"></script>
+<script defer src="assets/maker.js?v=20261231aa"></script>
+<script defer src="assets/reader.js?v=20261231aa"></script>
+<script defer src="assets/app-ui.js?v=20261231aa"></script>
 </body>
 </html>

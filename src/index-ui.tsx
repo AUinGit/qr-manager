@@ -1,11 +1,9 @@
-// index-ui.tsx — index.html（作成／読取の選択）の見た目層。
+// index-ui.tsx — 選択画面の見た目層（app-ui.tsxが3画面分をまとめて描く）。
 // 部品は公式Liquid Glass UI（src/components/liquid-glass/、改変なし）をそのまま使い、
 // カスタマイズはpropsとclassNameのみ。
 import { memo, useEffect, useState } from 'react'
-import { createRoot } from 'react-dom/client'
 
 import { GlassCard } from './components/liquid-glass/glass-card'
-import { GlassStyles } from './components/liquid-glass/glass-layer'
 
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
@@ -43,11 +41,10 @@ const Choice = memo(function Choice({ href, icon, name, desc, dark }: {
   )
 })
 
-function App() {
+export function IndexApp() {
   const dark = useDark()
   return (
     <>
-      <GlassStyles />
       <main className="center-wrap">
         <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="border-transparent! dark:border-white/5! rounded-full! px-7 py-2.5">
           <h1 className="m-0 text-[28px] tracking-wide">QR管理</h1>
@@ -68,9 +65,3 @@ function App() {
   )
 }
 
-const rootEl = document.getElementById('index-ui-root')
-if (rootEl && !document.documentElement.classList.contains('shell-mode')) {
-  createRoot(rootEl).render(<App />)
-  const plain = document.getElementById('index-plain')
-  if (plain) plain.style.display = 'none'
-}

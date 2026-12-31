@@ -1,40 +1,75 @@
 <!DOCTYPE html>
+<!-- 生成物: src/template.html と src/screens/（選択・作成・読取の内容を
+     分けて書いたファイル）から src/build.mjs が組み立てる。
+     このファイルは直接編集しない。内容の編集は src/screens/ で行う。
+     3画面を1つの文書に保持するため、切り替えで読み込み直さず、
+     素の平面表示も出ない。 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QRラベル作成 — QR管理</title>
-<script>document.documentElement.classList.add(new URLSearchParams(location.search).has("embed") ? "embed-mode" : "shell-mode");</script>
-<link rel="stylesheet" href="assets/common.css?v=20261231z">
-<link rel="stylesheet" href="assets/shell.css?v=20261231z">
-<link rel="preload" as="script" fetchpriority="high" href="assets/maker-ui.js?v=20261231z">
-<link rel="stylesheet" href="assets/glass.css?v=20261231z">
-<link rel="stylesheet" href="assets/maker.css?v=20261231z">
+<script>
+/* 最初の描画前に、開いた画面と起動中状態を決める。
+   起動中は背景だけを見せ、素の平面表示を出さない（app.css）。 */
+(function () {
+  var file = location.pathname.split("/").pop();
+  var view = file === "maker.html" ? "maker"
+    : file === "reader.html" ? "reader" : "index";
+  document.documentElement.dataset.screen = view;
+  document.documentElement.classList.add("app-booting");
+})();
+</script>
+<link rel="stylesheet" href="assets/common.css?v=20261231aa">
+<link rel="stylesheet" href="assets/glass.css?v=20261231aa">
+<link rel="stylesheet" href="assets/maker.css?v=20261231aa">
+<link rel="stylesheet" href="assets/reader.css?v=20261231aa">
+<link rel="stylesheet" href="assets/app.css?v=20261231aa">
+<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231aa">
 <style>
-/* スマホ臨界CSS：外部CSSのキャッシュずれでも崩れないようHTMLに内蔵 */
+/* スマホ臨界CSS（作成画面）：外部CSSのキャッシュずれでも崩れないよう内蔵 */
 @media (max-width: 760px) {
-  html, body { overflow-x: hidden !important; }
-  .app-header { flex-wrap: nowrap !important; gap: 6px !important; }
-  .header-subtitle, .header-save { display: none !important; }
-  .header-card { flex: none !important; min-width: 0 !important; white-space: nowrap !important; }
-  .layout { flex-direction: column !important; }
-  .sidebar { width: 100% !important; grid-template-columns: minmax(0,1fr) !important; }
-  #bottom-root { position: static !important; margin-top: 10px !important; }
-  .bottom-bar-wrap, .bottom-groups { max-width: 100% !important; width: 100% !important; }
-  .bottom-groups { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 6px !important; }
-  .bottom-groups > * { max-width: 100% !important; }
-  .sheet-viewport { container-type: normal !important; }
-  .sheet-slot { width: min(100%, 520px) !important; }
+  html[data-screen="maker"], html[data-screen="maker"] body { overflow-x: hidden !important; }
+  #screen-maker .app-header { flex-wrap: nowrap !important; gap: 6px !important; }
+  #screen-maker .header-subtitle, #screen-maker .header-save { display: none !important; }
+  #screen-maker .header-card { flex: none !important; min-width: 0 !important; white-space: nowrap !important; }
+  #screen-maker .layout { flex-direction: column !important; }
+  #screen-maker .sidebar { width: 100% !important; grid-template-columns: minmax(0,1fr) !important; }
+  #screen-maker #bottom-root { position: static !important; margin-top: 10px !important; }
+  #screen-maker .bottom-bar-wrap, #screen-maker .bottom-groups { max-width: 100% !important; width: 100% !important; }
+  #screen-maker .bottom-groups { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 6px !important; }
+  #screen-maker .bottom-groups > * { max-width: 100% !important; }
+  #screen-maker .sheet-viewport { container-type: normal !important; }
+  #screen-maker .sheet-slot { width: min(100%, 520px) !important; }
 }
 </style>
 </head>
-<body data-initial="maker" data-prefetch="assets/index-ui.js?v=20261231z assets/maker-ui.js?v=20261231z assets/reader-ui.js?v=20261231z assets/maker.js?v=20261231z assets/reader.js?v=20261231z assets/qrcode.js?v=20261231z assets/jsqr.min.js?v=20261231z assets/maker.css?v=20261231z assets/reader.css?v=20261231z">
-<div id="qr-shell">
-  <iframe data-view="index" title="選択" data-src="index.html?embed=1" hidden allow="camera"></iframe>
-  <iframe data-view="maker" title="作成" src="maker.html?embed=1" allow="camera"></iframe>
-  <iframe data-view="reader" title="読取" data-src="reader.html?embed=1" hidden allow="camera"></iframe>
-</div>
-<div class="screen-doc">
+<body data-initial="maker">
+<section class="screen" id="screen-index" data-screen="index" aria-label="選択">
+<!-- 選択画面の内容。ここを編集する（生成先のindex.html等は直接編集しない）。
+     ビルド時に作成・読取の内容と一緒に1つの文書へ組み立てられ、
+     indexで押すとその内容がその場に表示される（読み込み直しなし）。 -->
+<div id="app-ui-root"></div>
+<main class="center-wrap" id="index-plain">
+  <h1>QR管理</h1>
+  <p class="lead">学習プリント用QRコードシールの作成と読み取り</p>
+  <nav class="choice-grid">
+    <a class="choice-card" href="maker.html">
+      <span class="icon" aria-hidden="true">▦</span>
+      <span class="name">作成</span>
+      <span class="desc">エーワン31555（20×20mm・70面）の配置でQRコードラベルを作り、PDF・PNG・JPEG書き出しとプリントができます。</span>
+    </a>
+    <a class="choice-card" href="reader.html">
+      <span class="icon" aria-hidden="true">◎</span>
+      <span class="name">読取</span>
+      <span class="desc">カメラや画像からQRコードを読み取り、プリントの所在・期限・名称を管理します。</span>
+    </a>
+  </nav>
+</main>
+</section>
+<section class="screen" id="screen-maker" data-screen="maker" aria-label="作成">
+<!-- 作成画面の内容。ここを編集する（生成先のmaker.html等は直接編集しない）。
+     素の要素はmaker.jsの結線先で、見た目は公式Liquid Glassが担う。 -->
 <header class="app-header" id="header-root"></header>
 
 <div class="layout">
@@ -101,7 +136,7 @@
   </div>
 
   <!-- ここから下はサイドバーへ差し込まれる素の部品 -->
-  <div class="drop-zone" id="drop-zone" role="button" tabindex="0">
+  <div class="drop-zone" id="maker-drop-zone" role="button" tabindex="0">
     CSV／テキストファイルをクリックして選択、またはドロップ
   </div>
   <textarea class="field" id="paste-area"
@@ -124,14 +159,186 @@
   </div>
 </div>
 
-<div id="maker-ui-root"></div>
 <div id="print-area"></div>
+</section>
+<section class="screen" id="screen-reader" data-screen="reader" aria-label="読取">
+<!-- 読取画面の内容。ここを編集する（生成先のreader.html等は直接編集しない）。
+     素の要素はreader.jsの結線先で、見た目は公式Liquid Glassが担う。 -->
+<header class="app-header" id="reader-header-root">
+  <span class="title plain-only">QR読取</span>
+  <span class="subtitle plain-only">プリントの所在と期限の管理</span>
+  <span class="spacer"></span>
+  <a class="back-link plain-only" href="index.html">← 選択へ戻る</a>
+</header>
 
-<script defer src="assets/common.js?v=20261231z"></script>
-<script defer src="assets/shell.js?v=20261231z"></script>
-<script defer src="assets/qrcode.js?v=20261231z"></script>
-<script defer src="assets/maker.js?v=20261231z"></script>
-<script defer src="assets/maker-ui.js?v=20261231z"></script>
-</div>
+<main class="reader-main">
+
+  <!-- 読み取り -->
+  <section class="panel" aria-labelledby="scan-heading">
+    <h2 id="scan-heading">読み取り</h2>
+
+    <div class="camera-frame" id="camera-frame">
+      <div class="camera-placeholder" id="camera-placeholder">
+        <span class="camera-icon" aria-hidden="true">◎</span>
+        <p>カメラは停止中</p>
+        <p class="note">「カメラを起動」を押すと、背面カメラで連続してQRコードを読み取ります。</p>
+      </div>
+      <video id="camera-video" playsinline muted hidden></video>
+      <div class="scan-guide" id="scan-guide" hidden></div>
+      <canvas class="scan-overlay" id="scan-overlay" hidden></canvas>
+      <div class="camera-count" id="camera-count" hidden>一時リスト 0件（今回 +0）</div>
+    </div>
+    <p class="scan-legend" id="scan-legend" hidden>
+      <span class="legend-item"><span class="legend-swatch is-new"></span>新しく記録</span>
+      <span class="legend-item"><span class="legend-swatch is-known"></span>記録済み（一時リスト）</span>
+      <span class="legend-item"><span class="legend-swatch is-invalid"></span>対象外（英数字でない）</span>
+    </p>
+
+    <div id="scan-actions-root"></div>
+    <div class="reader-actions plain-only">
+      <button class="btn primary" id="toggle-camera" type="button">カメラを起動</button>
+      <button class="btn" id="pick-images" type="button">画像から読み取る</button>
+      <input type="file" id="image-input" accept="image/*" multiple hidden>
+    </div>
+
+    <div class="drop-zone" id="drop-zone" tabindex="0" role="button"
+         aria-label="画像をドロップ、またはクリックして選択">
+      画像をここにドロップ（複数可）／クリックして選択
+    </div>
+
+    <div id="manual-root"></div>
+    <form class="manual-row plain-only" id="manual-form">
+      <input class="field" id="manual-id" type="text" inputmode="text"
+             autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="IDを手入力（英数字）" aria-label="IDを手入力">
+      <button class="btn" type="submit">追加</button>
+    </form>
+
+    <p class="status" id="status" role="status" aria-live="polite">読み込み中…</p>
+  </section>
+
+  <!-- 一時リストと一括操作 -->
+  <section class="panel" aria-labelledby="temp-heading">
+    <div class="panel-head">
+      <h2 id="temp-heading">読み取ったもの <span class="count" id="temp-count">0件</span></h2>
+      <span id="reset-root"></span>
+      <button class="btn danger plain-only" id="reset-temp" type="button">リセット</button>
+    </div>
+    <p class="note">読み取ったIDはここに一時的にたまります。内容を確認してから、下の一括変更や各項目の編集で登録・変更してください。同じIDは重複して入りません。</p>
+
+    <div id="temp-list" class="item-list"></div>
+    <p class="empty-note" id="temp-empty">まだ読み取っていません。</p>
+
+    <form class="bulk-form" id="bulk-form">
+      <h3>一括変更</h3>
+      <p class="note">入力した項目だけを、一時リストの全件に適用します。空欄の項目は変更しません。未登録のIDはこの適用で登録されます。</p>
+      <div class="form-grid">
+        <div id="bulk-location-root"></div>
+        <label class="plain-only">所在
+          <input class="field plain-only" id="bulk-location" type="text" list="location-list"
+                 placeholder="例：家・机" autocomplete="off">
+        </label>
+        <div id="bulk-deadline-root"></div>
+        <label class="plain-only">期限（yyyymmdd）
+          <input class="field plain-only" id="bulk-deadline" type="text" inputmode="numeric"
+                 maxlength="8" placeholder="例：20260115" autocomplete="off">
+        </label>
+        <div id="bulk-name-root"></div>
+        <label class="plain-only">名称
+          <input class="field plain-only" id="bulk-name" type="text" placeholder="教材名" autocomplete="off">
+        </label>
+        <div id="bulk-subject-root"></div>
+        <label class="plain-only">教科
+          <input class="field plain-only" id="bulk-subject" type="text" list="subject-list"
+                 placeholder="例：数学" autocomplete="off">
+        </label>
+        <div id="bulk-note-root" class="wide"></div>
+        <label class="wide plain-only">注釈
+          <input class="field plain-only" id="bulk-note" type="text" placeholder="自由なメモ" autocomplete="off">
+        </label>
+      </div>
+      <div id="bulk-checks-root"></div>
+      <label class="check-row plain-only">
+        <input type="checkbox" id="bulk-clear-deadline"> 期限を消す（全件）
+      </label>
+      <label class="check-row plain-only">
+        <input type="checkbox" id="bulk-reset-after" checked> 適用後に一時リストを空にする
+      </label>
+      <p class="form-error" id="bulk-error" role="alert"></p>
+      <div id="bulk-submit-root"></div>
+      <button class="btn primary wide-btn plain-only" type="submit">一時リストの全件に適用</button>
+    </form>
+  </section>
+
+  <!-- 登録済み一覧とデータ入出力 -->
+  <section class="panel" aria-labelledby="all-heading">
+    <div class="panel-head">
+      <h2 id="all-heading">登録済み <span class="count" id="all-count">0件</span></h2>
+    </div>
+    <div id="search-root"></div>
+    <input class="field plain-only" id="search" type="search" placeholder="名称・ID・所在・教科で検索" aria-label="登録済みを検索">
+    <div id="all-list" class="item-list"></div>
+    <p class="empty-note" id="all-empty">登録はまだありません。</p>
+
+    <h3>データの保存と読み込み</h3>
+    <p class="note">情報はこのブラウザ内に自動保存されます。JSONファイルに書き出して保管したり、別の端末で読み込んだりできます。読み込みは同じIDを上書きして取り込みます。</p>
+    <div id="data-actions-root"></div>
+    <div class="reader-actions plain-only">
+      <button class="btn" id="export-json" type="button">JSONに書き出す</button>
+      <button class="btn" id="pick-json" type="button">JSONを読み込む</button>
+      <input type="file" id="json-input" accept=".json,application/json" hidden>
+    </div>
+  </section>
+
+  <datalist id="location-list"></datalist>
+  <datalist id="subject-list"></datalist>
+</main>
+</section>
+<script>
+/* 起動診断: reader.js が読めない／初期化で止まっても、
+   ボタンが無反応にならず理由が状態表示に出るようにする。 */
+(function () {
+  var ready = false;
+  window.__qrReaderReady = function () { ready = true; };
+  function show(message) {
+    var el = document.getElementById("status");
+    if (el) el.textContent = message;
+  }
+  window.addEventListener("error", function (e) {
+    var target = e.target || {};
+    var src = target.src || target.href || "";
+    if (src) {
+      show("ファイルを読み込めませんでした（" + src.split("/").pop() +
+           "）。通信を確認して再読み込みしてください。");
+    } else if (e.message) {
+      show("エラーが発生しました（" + e.message + "）。再読み込みしてください。");
+    }
+  }, true);
+  window.addEventListener("unhandledrejection", function (e) {
+    var reason = e.reason || {};
+    show("エラーが発生しました（" + (reason.message || reason) +
+         "）。再読み込みしてください。");
+  });
+  var btn = document.getElementById("toggle-camera");
+  if (btn) {
+    btn.addEventListener("click", function () {
+      if (!ready) {
+        show("まだ読み込みが終わっていません。数秒待つか、再読み込みしてください。");
+      }
+    });
+  }
+  setTimeout(function () {
+    if (!ready) {
+      show("読み込みが完了しませんでした。通信を確認して再読み込みしてください。");
+    }
+  }, 8000);
+})();
+</script>
+<script defer src="assets/common.js?v=20261231aa"></script>
+<script defer src="assets/app.js?v=20261231aa"></script>
+<script defer src="assets/qrcode.js?v=20261231aa"></script>
+<script defer src="assets/maker.js?v=20261231aa"></script>
+<script defer src="assets/reader.js?v=20261231aa"></script>
+<script defer src="assets/app-ui.js?v=20261231aa"></script>
 </body>
 </html>

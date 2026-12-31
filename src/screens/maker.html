@@ -1,0 +1,92 @@
+<!-- 作成画面の内容。ここを編集する（生成先のmaker.html等は直接編集しない）。
+     素の要素はmaker.jsの結線先で、見た目は公式Liquid Glassが担う。 -->
+<header class="app-header" id="header-root"></header>
+
+<div class="layout">
+  <main class="preview-area">
+    <div class="sheet-viewport" id="sheet-viewport">
+      <div class="sheet-slot" id="sheet-slot"></div>
+    </div>
+    <div id="bottom-root"></div>
+  </main>
+
+  <aside class="sidebar" id="sidebar-root"></aside>
+</div>
+
+<!-- 素の要素：maker.jsの結線先。見た目はmaker-ui（公式Liquid Glass）が担い、
+     ここへ橋渡しする。ドロップ枠・貼り付け欄・色欄は公式部品がないため
+     素のままサイドバーへ差し込まれる。 -->
+<div class="native-staging" aria-hidden="true">
+  <span id="count-label">0件</span>
+  <span id="save-state"></span>
+  <span id="page-label">1 / 1</span>
+  <span id="selection-label"></span>
+  <span id="cell-label">選択中のマス</span>
+  <span id="size-value"></span>
+  <p id="overflow-warn" hidden></p>
+
+  <input id="seq-input" type="text" autocomplete="off" tabindex="-1">
+  <button id="seq-add" tabindex="-1">追加</button>
+  <input id="cell-input" type="text" autocomplete="off" tabindex="-1">
+  <button id="delete-btn" tabindex="-1">削除</button>
+  <button id="clear-all" tabindex="-1">すべて消去</button>
+
+  <input type="file" id="file-input" accept=".csv,.txt,text/csv,text/plain" hidden>
+  <div id="import-mode" role="group" aria-label="取り込み方">
+    <button data-value="append" class="active" tabindex="-1">追加</button>
+    <button data-value="replace" tabindex="-1">置き換え</button>
+  </div>
+  <button id="paste-import" tabindex="-1">貼り付けを取り込む</button>
+  <button id="comma-switch" role="switch" aria-checked="false" tabindex="-1"></button>
+
+  <input type="range" id="size-slider" min="0.1" max="1" step="0.01" tabindex="-1">
+  <div id="ec-segmented" role="group" aria-label="誤り訂正レベル">
+    <button data-value="L" tabindex="-1">L</button>
+    <button data-value="M" tabindex="-1">M</button>
+    <button data-value="Q" tabindex="-1">Q</button>
+    <button data-value="H" tabindex="-1">H</button>
+  </div>
+  <select id="version-select" tabindex="-1"></select>
+  <select id="direction-select" tabindex="-1"></select>
+  <button id="numbers-switch" role="switch" aria-checked="true" tabindex="-1"></button>
+  <button id="frames-switch" role="switch" aria-checked="true" tabindex="-1"></button>
+
+  <button id="prev-page" tabindex="-1">←</button>
+  <button id="next-page" tabindex="-1">→</button>
+  <button id="undo-btn" tabindex="-1">取り消し</button>
+  <button id="redo-btn" tabindex="-1">やり直し</button>
+  <button id="export-pdf" tabindex="-1">PDF</button>
+  <button id="export-png" tabindex="-1">PNG</button>
+  <button id="export-jpeg" tabindex="-1">JPEG</button>
+  <button id="print-btn" tabindex="-1">プリント</button>
+
+  <div id="clear-dialog">
+    <button id="clear-cancel" tabindex="-1">キャンセル</button>
+    <button id="clear-confirm" tabindex="-1">消去する</button>
+  </div>
+
+  <!-- ここから下はサイドバーへ差し込まれる素の部品 -->
+  <div class="drop-zone" id="maker-drop-zone" role="button" tabindex="0">
+    CSV／テキストファイルをクリックして選択、またはドロップ
+  </div>
+  <textarea class="field" id="paste-area"
+    placeholder="ここに貼り付けても取り込めます（1行に1件）"></textarea>
+  <div id="color-fields">
+    <div>
+      <label>前景色</label>
+      <div class="row">
+        <input type="color" id="fg-color">
+        <input class="field hex-field grow" id="fg-hex" maxlength="7" autocomplete="off">
+      </div>
+    </div>
+    <div>
+      <label>背景色</label>
+      <div class="row">
+        <input type="color" id="bg-color">
+        <input class="field hex-field grow" id="bg-hex" maxlength="7" autocomplete="off">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="print-area"></div>

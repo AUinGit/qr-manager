@@ -1,4 +1,5 @@
-/* reader.css — 読み取り画面（reader.html）専用スタイル
+/* reader.css — 読み取り画面専用スタイル（1文書に3画面あるため、
+   他画面とぶつかる指定は #screen-reader に絞る）
    共通トークン（common.css）: --radius-tile 18px / --radius-control 12px /
    --radius-pill 999px、アンバー、ダークモード。
    入れ子の角Rは同心円（内側 = 外側 − 余白）: パネル18px・余白18px内の
@@ -32,7 +33,7 @@
   justify-content: space-between;
   gap: 10px;
 }
-.note { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin: 0; }
+#screen-reader .note { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin: 0; }
 .empty-note { font-size: 13px; color: var(--muted); margin: 0; text-align: center; padding: 10px 0; }
 .status { font-size: 13px; margin: 0; min-height: 1.4em; line-height: 1.5; }
 .form-error { font-size: 13px; color: var(--danger); margin: 0; min-height: 1em; }
@@ -129,7 +130,7 @@
 .wide-btn { width: 100%; padding: 12px 16px; font-size: 14px; }
 
 /* 画像ドロップ枠 */
-.drop-zone {
+#screen-reader .drop-zone {
   border: 0.5px dashed color-mix(in srgb, var(--border) 55%, transparent);
   border-radius: var(--radius-control);
   padding: 18px 12px;
@@ -138,7 +139,7 @@
   color: var(--muted);
   cursor: pointer;
 }
-.drop-zone.dragging {
+#screen-reader .drop-zone.dragging {
   border-color: var(--accent);
   color: var(--text);
   background: var(--surface-sunken);
@@ -238,13 +239,13 @@ body.camera-scanning {
   overscroll-behavior: none;
 }
 body.camera-scanning { touch-action: none; }
-body.camera-scanning .app-header,
+body.camera-scanning #screen-reader .app-header,
 body.camera-scanning .reader-main { pointer-events: none; }
 body.camera-scanning #toggle-camera,
 body.camera-scanning .camera-stop-btn { pointer-events: auto; }
 
 /* 公式Liquid Glass表示時（reader-ui）: 素の要素は結線先として隠す */
-body.glass-on .plain-only { display: none !important; }
+body.glass-on #screen-reader .plain-only { display: none !important; }
 /* GlassCardで包んだパネルだけ面を消す。一覧パネルは包まないので
    通常の面（.panelの背景と影）をそのまま残す。 */
 body.glass-on .glass-panel-host .panel {
@@ -254,7 +255,7 @@ body.glass-on .glass-panel-host .panel {
 .glass-panel-host { min-width: 0; }
 .glass-host-inline { display: inline-flex; }
 .glass-host-block { display: block; }
-#header-root { flex-wrap: wrap; }
+#reader-header-root { flex-wrap: wrap; }
 @media (max-width: 640px) {
-  .app-header { padding: 10px 12px; gap: 8px; }
+  #screen-reader .app-header { padding: 10px 12px; gap: 8px; }
 }
