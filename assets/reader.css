@@ -250,10 +250,16 @@
 .check-row input { width: 18px; height: 18px; accent-color: var(--accent-bright); }
 
 /* カメラ読み取り中の凍結: 停止ボタン以外は動かせず、スクロールも
-   止める。見た目は変えない（暗くしない）。描画の凍結はreader.js側。 */
+   止める。見た目は変えない（暗くしない）。描画の凍結はreader.js側。
+   overflow: hiddenをhtml/bodyに付けるとスクロール容器になり、
+   stickyのヘッダーが効かなくなって文書先頭へ戻り、スクロールした
+   位置では画面上へ消えてしまう。そのためスクロール容器を作らない
+   overflow: clipで止める（横スクロール対策のclipと同じ理由）。
+   clip非対応環境向けにhiddenを先に書くが、その環境では従来通り。 */
 html.camera-scanning,
 body.camera-scanning {
   overflow: hidden;
+  overflow: clip;
   overscroll-behavior: none;
 }
 body.camera-scanning { touch-action: none; }
