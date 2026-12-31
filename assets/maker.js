@@ -381,8 +381,11 @@
         hit.style.height = (LABEL / PAGE_H * 100) + "%";
         hit.addEventListener("click", function () {
           select(state.page * PER_PAGE + slot, true);
-          document.getElementById("cell-input").focus();
-          document.getElementById("cell-input").select();
+          // 隠れた結線用入力欄へフォーカスすると矢印キーが捨てられるため、
+          // フォーカスは外してキー操作（単押し・長押し）を受け付ける
+          if (document.activeElement && document.activeElement.blur) {
+            document.activeElement.blur();
+          }
         });
         sheet.appendChild(hit);
       })(slot);
@@ -770,7 +773,11 @@
   var ARROWS = { ArrowRight: "right", ArrowLeft: "left", ArrowDown: "down", ArrowUp: "up" };
   document.addEventListener("keydown", function (event) {
     var target = event.target;
-    var inField = target && (target.tagName === "INPUT" ||
+    // 隠れた結線用要素（.native-staging内）は入力欄として扱わない。
+    // ここにフォーカスがあると矢印キーの単押し・長押しが効かなくなる
+    var inStaging = target && target.closest &&
+      target.closest(".native-staging");
+    var inField = !inStaging && target && (target.tagName === "INPUT" ||
       target.tagName === "TEXTAREA" || target.tagName === "SELECT");
     var mod = event.metaKey || event.ctrlKey;
     if (mod && (event.key === "z" || event.key === "Z")) {
