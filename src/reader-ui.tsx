@@ -16,6 +16,16 @@ import { GlassStyles } from './components/liquid-glass/glass-layer'
 import { Checkbox } from './components/liquid-glass/controls/Checkbox'
 
 const AMBER = '#f5b301'
+// 項目の縁を細くする指定。hybridは縁の光が強いので、ライトではfrostedにし、
+// ダークでは縁の線が出ないhybridのままにする（frostedはダークで線が出る）。
+const itemSurface = (dark: boolean) => (dark ? 'hybrid' : 'frosted') as 'hybrid' | 'frosted'
+const THIN_OPTICS = {
+  rim: 0.35, rimWidth: 0.5, bevel: 0.5,
+  borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
+  inner: 0.12, reflection: 0.12, caustic: 0.12,
+  dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
+}
+
 const $ = (id: string) => document.getElementById(id) as HTMLElement | null
 const click = (id: string) => ($(id) as HTMLButtonElement | null)?.click()
 
@@ -54,6 +64,7 @@ function MirrorInput({ id, label, placeholder, list, inputMode, maxLength, type 
   id: string; label?: string; placeholder?: string; list?: string
   inputMode?: 'numeric' | 'text' | 'search'; maxLength?: number; type?: string
 }) {
+  const dark = useDark()
   const [value, setValue] = useState(() => ($(id) as HTMLInputElement | null)?.value ?? '')
   const focused = useRef(false)
   // reader.js側で値が変わったら写す（手入力の確定で空になる等）
@@ -67,7 +78,7 @@ function MirrorInput({ id, label, placeholder, list, inputMode, maxLength, type 
     return () => clearInterval(timer)
   }, [id, value])
   const input = (
-    <GlassInput
+    <GlassInput surface={itemSurface(dark)} optics={THIN_OPTICS}
       size="md"
       className="w-full"
       placeholder={placeholder}
@@ -108,7 +119,7 @@ function MirrorCheckbox({ id, label, dark }: { id: string; label: string; dark: 
     return () => clearInterval(timer)
   }, [id, checked])
   return (
-    <Checkbox
+    <Checkbox swell={1.02}
       size="md" theme={dark ? 'dark' : 'light'} color={AMBER}
       label={label}
       checked={checked}
@@ -125,6 +136,7 @@ function MirrorCheckbox({ id, label, dark }: { id: string; label: string; dark: 
 }
 
 function Header() {
+  const dark = useDark()
   return (
     <>
       <GlassCard surface="hybrid" optics={{ dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }} className="border-transparent! dark:border-white/5! flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-2 max-sm:px-3.5">
@@ -132,7 +144,7 @@ function Header() {
         <span className="text-xs opacity-60 whitespace-nowrap max-sm:hidden">プリントの所在と期限の管理</span>
       </GlassCard>
       <span className="flex-1" />
-      <GlassButton asChild size="md" className="max-sm:px-3.5">
+      <GlassButton surface={itemSurface(dark)} asChild size="md" className="max-sm:px-3.5">
         <a href="index.html" className="font-semibold whitespace-nowrap">← 選択へ戻る</a>
       </GlassButton>
     </>
@@ -140,13 +152,14 @@ function Header() {
 }
 
 function ScanActions() {
+  const dark = useDark()
   const label = useText('toggle-camera')
   return (
     <div className="flex flex-wrap gap-2.5">
       {/* ラベル切り替え（起動⇄停止）で作り直す。使い回すと、停止後に
           tintedガラスの色取得が戻らずアクセントカラーが消えることがある。
           背景色はインラインでも指定し、色取得の対象を確実にする。 */}
-      <GlassButton
+      <GlassButton surface={itemSurface(dark)}
         key={label || 'カメラを起動'}
         size="lg" material="tinted" className="camera-stop-btn flex-1 bg-[#f5b301] font-bold text-[#1a1400]"
         style={{ backgroundColor: AMBER }}
@@ -154,7 +167,7 @@ function ScanActions() {
       >
         {label || 'カメラを起動'}
       </GlassButton>
-      <GlassButton size="lg" className="flex-1" onClick={() => click('pick-images')}>
+      <GlassButton surface={itemSurface(dark)} size="lg" className="flex-1" onClick={() => click('pick-images')}>
         画像から読み取る
       </GlassButton>
     </div>
@@ -162,12 +175,13 @@ function ScanActions() {
 }
 
 function ManualRow() {
+  const dark = useDark()
   return (
     <div className="flex items-center gap-2.5">
       <div className="min-w-0 flex-1">
         <MirrorInput id="manual-id" placeholder="IDを手入力（英数字）" />
       </div>
-      <GlassButton
+      <GlassButton surface={itemSurface(dark)}
         size="md"
         onClick={() => ($('manual-form') as HTMLFormElement | null)?.requestSubmit()}
       >
@@ -217,7 +231,7 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
       const r = createRoot(host)
       roots.set(host, r)
       r.render(
-        <GlassButton
+        <GlassButton surface={itemSurface(dark)}
           size="sm"
           material={primary ? 'tinted' : 'clear'}
           className={
@@ -274,9 +288,10 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
 }
 
 function DynamicInput({ input }: { input: HTMLInputElement }) {
+  const dark = useDark()
   const [value, setValue] = useState(input.value)
   return (
-    <GlassInput
+    <GlassInput surface={itemSurface(dark)} optics={THIN_OPTICS}
       size="md"
       className="w-full"
       placeholder={input.placeholder || undefined}
@@ -333,7 +348,7 @@ function App() {
       <Portal id="scan-actions-root"><ScanActions /></Portal>
       <Portal id="manual-root"><ManualRow /></Portal>
       <Portal id="reset-root">
-        <GlassButton size="sm" className="text-[#c0392b] dark:text-[#ff7a6b]" onClick={() => click('reset-temp')}>
+        <GlassButton surface={itemSurface(dark)} size="sm" className="text-[#c0392b] dark:text-[#ff7a6b]" onClick={() => click('reset-temp')}>
           リセット
         </GlassButton>
       </Portal>
@@ -349,7 +364,7 @@ function App() {
         </div>
       </Portal>
       <Portal id="bulk-submit-root">
-        <GlassButton
+        <GlassButton surface={itemSurface(dark)}
           size="lg" material="tinted" className="w-full bg-[#f5b301] font-bold text-[#1a1400]"
           onClick={() => ($('bulk-form') as HTMLFormElement | null)?.requestSubmit()}
         >
@@ -361,8 +376,8 @@ function App() {
       </Portal>
       <Portal id="data-actions-root">
         <div className="flex flex-wrap gap-2.5">
-          <GlassButton size="md" className="flex-1" onClick={() => click('export-json')}>JSONに書き出す</GlassButton>
-          <GlassButton size="md" className="flex-1" onClick={() => click('pick-json')}>JSONを読み込む</GlassButton>
+          <GlassButton surface={itemSurface(dark)} size="md" className="flex-1" onClick={() => click('export-json')}>JSONに書き出す</GlassButton>
+          <GlassButton surface={itemSurface(dark)} size="md" className="flex-1" onClick={() => click('pick-json')}>JSONを読み込む</GlassButton>
         </div>
       </Portal>
     </>

@@ -127,7 +127,7 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 
 /* 公式部品がない素の部品（ドロップ枠・貼り付け欄・色欄） */
 .drop-zone {
-  border: 1px dashed color-mix(in srgb, var(--border) 55%, transparent);
+  border: 0.5px dashed color-mix(in srgb, var(--border) 55%, transparent);
   border-radius: var(--radius-control);
   padding: 14px 10px;
   text-align: center;

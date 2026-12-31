@@ -1,14 +1,34 @@
 // index-ui.tsx — index.html（作成／読取の選択）の見た目層。
 // 部品は公式Liquid Glass UI（src/components/liquid-glass/、改変なし）をそのまま使い、
 // カスタマイズはpropsとclassNameのみ。
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { GlassCard } from './components/liquid-glass/glass-card'
 import { GlassStyles } from './components/liquid-glass/glass-layer'
 
+const itemSurface = (dark: boolean) => (dark ? 'hybrid' : 'frosted') as 'hybrid' | 'frosted'
+const THIN_OPTICS = {
+  rim: 0.35, rimWidth: 0.5, bevel: 0.5,
+  borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
+  inner: 0.12, reflection: 0.12, caustic: 0.12,
+  dark: { borderAlpha: 0.06, outlineAlpha: 0.03 },
+}
+function useDark(): boolean {
+  const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: dark)')
+    const on = () => setDark(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return dark
+}
+
 function Choice({ href, icon, name, desc }: { href: string; icon: string; name: string; desc: string }) {
+  const dark = useDark()
   return (
-    <GlassCard surface="hybrid" optics={{ dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }} className="border-transparent! dark:border-white/5! rounded-[18px]! p-0!">
+    <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="border-transparent! dark:border-white/5! rounded-[18px]! p-0!">
       <a href={href} className="flex flex-col gap-2 px-6 py-7">
         <span aria-hidden="true" className="text-[30px] leading-none">{icon}</span>
         <span className="text-lg font-bold">{name}</span>
@@ -19,11 +39,12 @@ function Choice({ href, icon, name, desc }: { href: string; icon: string; name: 
 }
 
 function App() {
+  const dark = useDark()
   return (
     <>
       <GlassStyles />
       <main className="center-wrap">
-        <GlassCard surface="hybrid" optics={{ dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }} className="border-transparent! dark:border-white/5! rounded-full! px-7 py-2.5">
+        <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="border-transparent! dark:border-white/5! rounded-full! px-7 py-2.5">
           <h1 className="m-0 text-[28px] tracking-wide">QR管理</h1>
         </GlassCard>
         <p className="lead">学習プリント用QRコードシールの作成と読み取り</p>

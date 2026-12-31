@@ -64,7 +64,7 @@
 .scan-guide {
   position: absolute;
   inset: 16%;
-  border: 1.5px solid var(--accent-bright);
+  border: 1px solid var(--accent-bright);
   border-radius: var(--radius-tile);
   pointer-events: none;
 }
@@ -107,7 +107,7 @@
   width: 12px;
   height: 12px;
   border-radius: 3px;
-  border: 1.5px solid;
+  border: 1px solid;
   box-sizing: border-box;
 }
 .legend-swatch.is-new { border-color: var(--accent-bright); }
@@ -130,7 +130,7 @@
 
 /* 画像ドロップ枠 */
 .drop-zone {
-  border: 1px dashed color-mix(in srgb, var(--border) 55%, transparent);
+  border: 0.5px dashed color-mix(in srgb, var(--border) 55%, transparent);
   border-radius: var(--radius-control);
   padding: 18px 12px;
   text-align: center;
