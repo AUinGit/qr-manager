@@ -188,7 +188,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
             }}
           />
           </div>
-          <GlassButton surface={itemSurface(dark)} size="md" material="tinted" pull={false} className="bg-[#f5b301]/85 text-[#1a1400] shadow-none!" onClick={addSeq}>
+          <GlassButton surface={itemSurface(dark)} size="md" material="tinted" className="bg-[#f5b301]/85 text-[#1a1400] shadow-none!" onClick={addSeq}>
             追加
           </GlassButton>
         </div>
@@ -226,7 +226,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
             aria-label="取り込み方"
             size="md"
             className="min-w-0 flex-1 basis-40 [&>button]:flex-1"
-            highlightClassName="bg-[#f5b301]/60 text-[#1a1400] dark:bg-neutral-600/70 dark:text-white"
+            highlightClassName="bg-[#f5b301] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
             value={snap.importMode || 'append'}
             onValueChange={(v: string) => {
               document.querySelector<HTMLButtonElement>(`#import-mode button[data-value="${v}"]`)?.click()
@@ -235,7 +235,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
           />
           <GlassButton surface={itemSurface(dark)} size="md" className="border-transparent! shadow-none! max-sm:min-h-10 max-sm:flex-1" onClick={() => click('paste-import')}>貼り付けを取り込む</GlassButton>
         </div>
-        <Switch lensScale={1.05} refraction={10}
+        <Switch
           size="md" theme={theme} color={AMBER} labelSide="left"
           label="カンマも区切りにする"
           checked={snap.comma}
@@ -250,7 +250,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
     <GlassAccordion variant="tiles" multiple bounce={false} optics={THIN_OPTICS} defaultValue={['qr', 'order']}>
       <Section value="qr" title="QRコードの設定">
         <div>
-          <RangeSlider rimIntensity={dark ? 0.25 : 0.6} restFrost={dark ? 1 : 0.25}
+          <RangeSlider rimIntensity={dark ? 0.25 : 1} restFrost={dark ? 1 : 0}
             size="lg" theme={theme} color={AMBER} lensScale={0.65}
             label={`大きさ ${snap.sizeText}`} showValue={false}
             min={0.1} max={1} step={0.01} value={snap.size}
@@ -263,7 +263,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
             aria-label="誤り訂正レベル"
             size="md"
             className="w-full [&>button]:flex-1"
-            highlightClassName="bg-[#f5b301]/60 text-[#1a1400] dark:bg-neutral-600/70 dark:text-white"
+            highlightClassName="bg-[#f5b301] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
             value={snap.ec || 'L'}
             onValueChange={(v: string) => {
               document.querySelector<HTMLButtonElement>(`#ec-segmented button[data-value="${v}"]`)?.click()
@@ -295,13 +295,13 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
             onValueChange={(v: string | null) => { if (v !== null) mirror('direction-select', v, 'change') }}
           />
         </div>
-        <Switch lensScale={1.05} refraction={10}
+        <Switch
           size="md" theme={theme} color={AMBER} labelSide="left"
           label="プレビューに番号"
           checked={snap.numbers}
           onChange={() => click('numbers-switch')}
         />
-        <Switch lensScale={1.05} refraction={10}
+        <Switch
           size="md" theme={theme} color={AMBER} labelSide="left"
           label="書き出しにラベル枠"
           checked={snap.frames}

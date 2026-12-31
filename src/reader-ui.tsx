@@ -121,7 +121,7 @@ function MirrorCheckbox({ id, label, dark }: { id: string; label: string; dark: 
     return () => clearInterval(timer)
   }, [id, checked])
   return (
-    <Checkbox swell={1.02}
+    <Checkbox
       size="md" theme={dark ? 'dark' : 'light'} color={AMBER}
       label={label}
       checked={checked}
