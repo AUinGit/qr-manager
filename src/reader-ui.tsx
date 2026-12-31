@@ -173,9 +173,13 @@ function Header() {
         <span className="text-xs opacity-60 whitespace-nowrap max-sm:hidden">プリントの所在と期限の管理</span>
       </GlassCard>
       <span className="flex-1" />
-      <GlassButton surface="liquid" tint={BUTTON_TINT} asChild size="md" className="max-sm:px-3.5">
-        <a href="index.html" className="font-semibold whitespace-nowrap">← 選択へ戻る</a>
-      </GlassButton>
+      {/* 戻るはボタンではなくカード（maker側と同じ形）。ボタン
+          （swellするガラス）だと、スクロールで近づいた内容側の
+          ボタンと公式エンジンの溶け合わせ（COHESION）で融合して
+          見えた。カードの面は溶け合わない。 */}
+      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="soft-card border-transparent! dark:border-white/5! flex items-center rounded-full! px-5 py-2.5 text-[13px] max-sm:px-3.5">
+        <a href="index.html" className="font-semibold whitespace-nowrap opacity-70 hover:opacity-100">← 選択へ戻る</a>
+      </GlassCard>
       <CraftMenuButton />
     </>
   )

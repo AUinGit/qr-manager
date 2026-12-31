@@ -6,7 +6,7 @@
 html[data-screen="maker"], html[data-screen="maker"] body { height: 100%; overflow: hidden; }
 #screen-maker { display: flex; flex-direction: column; height: 100dvh; }
 
-#screen-maker .app-header { flex: none; padding: 12px 14px 0; flex-wrap: wrap; gap: 8px; }
+#screen-maker .app-header { flex: none; padding: 12px 14px 8px; flex-wrap: wrap; gap: 8px; }
 .header-card { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 
 .layout {
@@ -16,7 +16,7 @@ html[data-screen="maker"], html[data-screen="maker"] body { height: 100%; overfl
   max-width: 100%;
   display: flex;
   gap: 14px;
-  padding: 14px;
+  padding: 6px 14px 14px;
 }
 
 /* プレビュー（左） */
@@ -195,14 +195,14 @@ input[type="color"]::-moz-color-swatch {
      （common.css／template.htmlの臨界CSS）。 */
   html[data-screen="maker"], html[data-screen="maker"] body { overflow-x: hidden; overflow-x: clip; overflow-y: visible; height: auto; }
   #screen-maker { height: auto; min-height: 100dvh; }
-  #screen-maker .app-header { padding: 10px 10px 0; flex-wrap: nowrap; gap: 6px; }
+  #screen-maker .app-header { padding: 10px 10px 8px; flex-wrap: nowrap; gap: 6px; }
   .header-card { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
   .header-subtitle, .header-save { display: none !important; }
   .layout {
     flex: none;
     flex-direction: column;
     gap: 10px;
-    padding: 10px 10px calc(16px + env(safe-area-inset-bottom));
+    padding: 2px 10px calc(16px + env(safe-area-inset-bottom));
   }
   .preview-area { flex: none; min-width: 0; }
   /* container-type: size のままだと高さが中身から決まらず帯状に潰れるため解除し、
