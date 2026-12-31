@@ -206,15 +206,48 @@ function ManualRow() {
 }
 
 /** 一覧（動的描画）のボタン・入力欄をガラス部品に置き換える。
-    素の要素は隠して残し、クリックと値はそちらへ流す。 */
+    素の要素は隠して残し、クリックと値はそちらへ流す。
+    素の要素は、ガラス部品が実際に描かれてから隠す。先に隠すと、
+    ガラス側が描かれなかった・外された場合にボタン自体が見えなく
+    なってしまう（更新・リセット時に下の項目のボタンが消えた）。
+    ガラスが空になったら素の要素を戻して再度ガラス化する。 */
 function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
-  const roots = new Map<HTMLElement, Root>()
-  const cleanups = new Map<HTMLElement, () => void>()
+  type Enhanced = {
+    plain: HTMLElement
+    root: Root
+    shown: boolean
+    timer: number
+    cleanups: (() => void)[]
+  }
+  const enhanced = new Map<HTMLElement, Enhanced>()
+  const failures = new WeakMap<HTMLElement, number>()
   // 画面に近づいたものだけガラス化する。一覧が50件あるとボタンだけで
   // 100個近くあり、停止時の一覧反映で一斉に生成するとガラスエンジンが
   // 詰まって他のガラスまで空になる。画面外は素の要素のまま残し、
   // 近づいたら見える前に置き換える。
   const pending = new Set<HTMLElement>()
+  const restorePlain = (plain: HTMLElement) => {
+    plain.style.display = ''
+    delete plain.dataset.glassDone
+  }
+  const repairHost = (host: HTMLElement) => {
+    const entry = enhanced.get(host)
+    if (!entry) return
+    enhanced.delete(host)
+    clearTimeout(entry.timer)
+    entry.cleanups.forEach((fn) => fn())
+    try { entry.root.unmount() } catch { /* 既に外れている */ }
+    host.remove()
+    // 項目自体が消えた場合は素の要素も文書にないので戻さない。
+    // 置き場所だけが外れた・空になった場合は素の要素を戻し、
+    // 再度ガラス化を試みる。繰り返し失敗するものは素のまま残す
+    // （見えないボタンより素のボタンがよい）。
+    if (!entry.plain.isConnected) return
+    restorePlain(entry.plain)
+    const count = (failures.get(entry.plain) ?? 0) + 1
+    failures.set(entry.plain, count)
+    if (count <= 3) queue(entry.plain)
+  }
   const io = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver((entries) => {
         for (const entry of entries) {
@@ -222,68 +255,138 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
           const el = entry.target as HTMLElement
           io?.unobserve(el)
           pending.delete(el)
-          if (el.isConnected) enhanceOne(el)
+          // 1件の失敗で同じ通知の残りを落とさない
+          try { if (el.isConnected) enhanceOne(el) } catch { /* 素のまま */ }
         }
       }, { rootMargin: '240px 0px' })
     : null
   const queue = (el: HTMLElement) => {
+    if (el.dataset.glassDone) return
+    if ((failures.get(el) ?? 0) > 3) return
     if (!io) { enhanceOne(el); return }
     if (pending.has(el)) return
     pending.add(el)
     io.observe(el)
+    sweep()
   }
   const enhanceOne = (el: HTMLElement) => {
     if (el.dataset.glassDone) return
-    if (el instanceof HTMLButtonElement) {
-      const btn = el
-      btn.dataset.glassDone = '1'
-      const host = document.createElement('span')
-      host.className = 'glass-host-inline'
-      btn.after(host)
-      btn.style.display = 'none'
+    const isButton = el instanceof HTMLButtonElement
+    if (!isButton && !(el instanceof HTMLInputElement)) return
+    el.dataset.glassDone = '1'
+    const host = document.createElement('span')
+    host.className = isButton ? 'glass-host-inline' : 'glass-host-block'
+    // ガラスが描かれるまでは置き場所を隠し、素の要素を見せ続ける。
+    // 描かれた時点で入れ替えるので、どちらか一方は必ず見える。
+    host.style.display = 'none'
+    el.after(host)
+    let entry: Enhanced
+    try {
       const r = createRoot(host)
-      roots.set(host, r)
-      // 項目は差分更新で残り続け、ラベルだけが変わることがある
-      // （編集⇄編集を閉じる、登録する→編集など）。同じReactルートへ
-      // 描き直してガラス部品自体は使い続ける。作り直すと効果が
-      // 解除されて再度かかる見え方になる。
-      const renderBtn = () => {
-        const primary = btn.classList.contains('primary')
-        const danger = btn.classList.contains('danger')
-        r.render(
-          <GlassButton surface={itemSurface(dark)}
-            size="sm"
-            material={primary ? 'tinted' : 'clear'}
-            className={
-              primary ? 'bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!'
-              : danger ? 'text-[#c0392b] dark:text-[#ff7a6b]'
-              : ''
-            }
-            onClick={() => btn.click()}
-          >
-            {btn.textContent ?? ''}
-          </GlassButton>,
-        )
+      entry = {
+        plain: el,
+        root: r,
+        shown: false,
+        timer: 0,
+        cleanups: [],
       }
-      renderBtn()
-      const labelMo = new MutationObserver(renderBtn)
-      labelMo.observe(btn, {
-        childList: true, characterData: true, subtree: true,
-        attributes: true, attributeFilter: ['class'],
-      })
-      cleanups.set(host, () => labelMo.disconnect())
-    } else if (el instanceof HTMLInputElement) {
-      const input = el
-      input.dataset.glassDone = '1'
-      const host = document.createElement('span')
-      host.className = 'glass-host-block'
-      input.after(host)
-      input.style.display = 'none'
-      const r = createRoot(host)
-      roots.set(host, r)
-      r.render(<DynamicInput input={input} />)
+      enhanced.set(host, entry)
+      const show = () => {
+        if (entry.shown || !host.firstElementChild) return
+        entry.shown = true
+        clearTimeout(entry.timer)
+        host.style.display = ''
+        el.style.display = 'none'
+      }
+      const hostMo = new MutationObserver(show)
+      hostMo.observe(host, { childList: true })
+      entry.cleanups.push(() => hostMo.disconnect())
+      // 一定時間描かれなければ素の要素を戻して再度試みる
+      entry.timer = window.setTimeout(() => {
+        if (!entry.shown) repairHost(host)
+      }, 2000)
+      if (isButton) {
+        const btn = el as HTMLButtonElement
+        // 項目は差分更新で残り続け、ラベルだけが変わることがある
+        // （編集⇄編集を閉じる、登録する→編集など）。同じReactルートへ
+        // 描き直してガラス部品自体は使い続ける。作り直すと効果が
+        // 解除されて再度かかる見え方になる。
+        const renderBtn = () => {
+          const primary = btn.classList.contains('primary')
+          const danger = btn.classList.contains('danger')
+          r.render(
+            <GlassButton surface={itemSurface(dark)}
+              size="sm"
+              material={primary ? 'tinted' : 'clear'}
+              className={
+                primary ? 'bg-[#f5b301]/85 font-bold text-[#1a1400] shadow-none!'
+                : danger ? 'text-[#c0392b] dark:text-[#ff7a6b]'
+                : ''
+              }
+              onClick={() => btn.click()}
+            >
+              {btn.textContent ?? ''}
+            </GlassButton>,
+          )
+        }
+        renderBtn()
+        const labelMo = new MutationObserver(renderBtn)
+        labelMo.observe(btn, {
+          childList: true, characterData: true, subtree: true,
+          attributes: true, attributeFilter: ['class'],
+        })
+        entry.cleanups.push(() => labelMo.disconnect())
+      } else {
+        r.render(<DynamicInput input={el as HTMLInputElement} />)
+      }
+      requestAnimationFrame(show)
+    } catch {
+      enhanced.delete(host)
+      host.remove()
+      restorePlain(el)
+      failures.set(el, (failures.get(el) ?? 0) + 1)
     }
   }
+  // IntersectionObserverの通知が起動中・画面切り替え・スクロール復元で
+  // 落ちても、近づいた項目が素のまま取り残されないよう、スクロール等の
+  // たびに未処理分と壊れた分だけを見直す（全件走査はしない）。
+  let sweepRaf = 0
+  const sweepNow = () => {
+    if (document.body.classList.contains('camera-scanning')) return
+    for (const [host, entry] of [...enhanced]) {
+      if (!entry.plain.isConnected) continue
+      if (!host.isConnected || (entry.shown && !host.firstElementChild)) {
+        repairHost(host)
+      }
+    }
+    const screen = root.closest('.screen') as HTMLElement | null
+    if (screen?.hidden) return
+    for (const el of [...pending]) {
+      if (!el.isConnected) {
+        pending.delete(el)
+        io?.unobserve(el)
+        continue
+      }
+      const rect = el.getBoundingClientRect()
+      if (rect.height > 0 &&
+          rect.top < window.innerHeight + 240 && rect.bottom > -240) {
+        pending.delete(el)
+        io?.unobserve(el)
+        try { enhanceOne(el) } catch { /* 素のまま */ }
+      }
+    }
+  }
+  const sweep = () => {
+    if (sweepRaf) return
+    sweepRaf = requestAnimationFrame(() => {
+      sweepRaf = 0
+      sweepNow()
+    })
+  }
+  const onVisibility = () => sweep()
+  addEventListener('scroll', sweep, { passive: true, capture: true })
+  addEventListener('resize', sweep)
+  document.addEventListener('qr-screen-visibility', onVisibility)
   // 増えた分だけ処理する。以前は変化のたびに一覧全体を走査し直して
   // いたため、ガラス化で置き場所を挿すたびに全件走査が連鎖していた。
   const CANDIDATE = 'button.btn:not([data-glass-done]), input.field:not([data-glass-done])'
@@ -315,10 +418,7 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
         // 並び替えで移動しただけの項目は、通知が届く時点では
         // 既に文書へ戻っている。その場合はガラスを解除しない。
         if (host.isConnected) return
-        const cleanup = cleanups.get(host)
-        if (cleanup) { cleanup(); cleanups.delete(host) }
-        const r = roots.get(host)
-        if (r) { r.unmount(); roots.delete(host) }
+        repairHost(host)
       })
       const dropPending = (el: HTMLElement) => {
         if (el.isConnected) return
@@ -329,31 +429,53 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
     })
   }
   root.querySelectorAll<HTMLElement>(CANDIDATE).forEach(queue)
+  sweep()
   const mo = new MutationObserver((records) => {
     for (const record of records) {
       processAdded(record.addedNodes)
       cleanupRemoved(record.removedNodes)
+      // 置き場所の中身だけが外れて空になった場合は素の要素を戻す
+      const target = record.target instanceof HTMLElement ? record.target : null
+      const host = target?.closest<HTMLElement>('.glass-host-inline, .glass-host-block')
+      if (host && enhanced.has(host)) {
+        const entry = enhanced.get(host)
+        if (entry?.shown && !host.firstElementChild && entry.plain.isConnected) {
+          repairHost(host)
+        }
+      }
     }
   })
   mo.observe(root, { childList: true, subtree: true })
   // 凍結中にたまった分は、凍結が解けたら処理する
   const bodyMo = new MutationObserver(() => {
     if (document.body.classList.contains('camera-scanning')) return
-    if (!frozenQueue.length) return
-    const queued = frozenQueue.splice(0)
-    queued.forEach((node) => { if (node.isConnected) collect(node) })
+    if (frozenQueue.length) {
+      const queued = frozenQueue.splice(0)
+      queued.forEach((node) => { if (node.isConnected) collect(node) })
+    }
+    sweep()
   })
   bodyMo.observe(document.body, { attributes: true, attributeFilter: ['class'] })
   return () => {
     mo.disconnect()
     bodyMo.disconnect()
     io?.disconnect()
+    removeEventListener('scroll', sweep, { capture: true })
+    removeEventListener('resize', sweep)
+    document.removeEventListener('qr-screen-visibility', onVisibility)
+    if (sweepRaf) cancelAnimationFrame(sweepRaf)
     pending.clear()
     frozenQueue.length = 0
-    cleanups.forEach((fn) => fn())
-    cleanups.clear()
-    roots.forEach((r) => r.unmount())
-    roots.clear()
+    // 外すときは素の要素を必ず戻す。戻さないと、再度付けたときに
+    // ガラス化済み扱いのままボタンが見えなくなる。
+    for (const [host, entry] of [...enhanced]) {
+      clearTimeout(entry.timer)
+      entry.cleanups.forEach((fn) => fn())
+      try { entry.root.unmount() } catch { /* 既に外れている */ }
+      host.remove()
+      if (entry.plain.isConnected) restorePlain(entry.plain)
+    }
+    enhanced.clear()
   }
 }
 
