@@ -250,7 +250,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
     <GlassAccordion variant="tiles" multiple bounce={false} optics={THIN_OPTICS} defaultValue={['qr', 'order']}>
       <Section value="qr" title="QRコードの設定">
         <div>
-          <RangeSlider rimIntensity={0.25}
+          <RangeSlider rimIntensity={dark ? 0.25 : 0.6} restFrost={dark ? 1 : 0.25}
             size="lg" theme={theme} color={AMBER} lensScale={0.65}
             label={`大きさ ${snap.sizeText}`} showValue={false}
             min={0.1} max={1} step={0.01} value={snap.size}

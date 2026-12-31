@@ -921,6 +921,29 @@
 
   /* ----- QRデコード ----- */
 
+
+  /* jsQR（約131KB）は初期表示に不要なので遅延読み込みする。
+   * BarcodeDetector経路でも候補クラスタ走査と画像インポートで使うため、
+   * 初期化後の空き時間に先読みし、必要になった時点で未着なら待つ。 */
+  var jsQrPromise = null;
+  function ensureJsQr() {
+    if (typeof global.jsQR === "function") return Promise.resolve(global.jsQR);
+    if (!jsQrPromise) {
+      jsQrPromise = new Promise(function (resolve, reject) {
+        var script = document.createElement("script");
+        script.src = "assets/jsqr.min.js?v=20261231r";
+        script.onload = function () { resolve(global.jsQR); };
+        script.onerror = function () { jsQrPromise = null; reject(new Error("jsQRを読み込めませんでした")); };
+        document.head.appendChild(script);
+      });
+    }
+    return jsQrPromise;
+  }
+  function prefetchJsQr() {
+    var idle = global.requestIdleCallback || function (fn) { return setTimeout(fn, 1200); };
+    idle(function () { ensureJsQr().catch(function () {}); });
+  }
+
   var barcodeDetector = null;
   if ("BarcodeDetector" in global) {
     try { barcodeDetector = new global.BarcodeDetector({ formats: ["qr_code"] }); }
@@ -939,9 +962,11 @@
   }
 
   function decodeWithJsQr(canvas, maxK) {
-    var ctx = canvas.getContext("2d", { willReadFrequently: true });
-    var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    return decodeImageData(imageData, global.jsQR, maxK);
+    return ensureJsQr().then(function (jsQRfn) {
+      var ctx = canvas.getContext("2d", { willReadFrequently: true });
+      var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      return decodeImageData(imageData, jsQRfn, maxK);
+    });
   }
 
   // canvas から全QRを位置付きで取り出す（カメラの枠表示用）。
@@ -993,10 +1018,12 @@
   }
 
   function decodeLocatedWithJsQr(canvas, tileK, knownRegions, mode) {
-    var ctx = canvas.getContext("2d", { willReadFrequently: true });
-    var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    return decodeCameraImageData(imageData, global.jsQR, tileK,
-      knownRegions, mode);
+    return ensureJsQr().then(function (jsQRfn) {
+      var ctx = canvas.getContext("2d", { willReadFrequently: true });
+      var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      return decodeCameraImageData(imageData, jsQRfn, tileK,
+        knownRegions, mode);
+    });
   }
 
   // カメラ走査用 canvas（使い回す）。表示枠は正方形で object-fit: cover
@@ -1567,6 +1594,7 @@
 
   safeInit("一覧の表示", render);
   if (typeof global.__qrReaderReady === "function") global.__qrReaderReady();
+  prefetchJsQr();
   if (statusEl.textContent === "読み込み中…") {
     setStatus("読み込み完了。「カメラを起動」を押すか、画像を選んでください。");
   }

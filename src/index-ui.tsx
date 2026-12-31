@@ -66,4 +66,8 @@ function App() {
 }
 
 const rootEl = document.getElementById('index-ui-root')
-if (rootEl) createRoot(rootEl).render(<App />)
+if (rootEl) {
+  createRoot(rootEl).render(<App />)
+  const plain = document.getElementById('index-plain')
+  if (plain) plain.style.display = 'none'
+}
