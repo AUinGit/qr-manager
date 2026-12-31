@@ -68,16 +68,21 @@ body {
   background-repeat: repeat-y;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
-  /* ページ全体で文字選択と長押しのコピー呼び出しを無効にする。
-     入力欄だけは下で戻し、入力・選択・貼り付けを保つ。 */
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
 }
-input, textarea, select, [contenteditable="true"] {
-  -webkit-user-select: text;
-  user-select: text;
-  -webkit-touch-callout: default;
+/* ページ全体で文字選択と長押しのコピー呼び出しを無効にする。
+   bodyだけの指定では実機で効かなかったため、全要素に直接かける。
+   入力欄だけは下で戻し、入力・選択・貼り付けを保つ。 */
+html, body,
+body *:not(input):not(textarea):not(select):not([contenteditable="true"]) {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+input, textarea, select,
+[contenteditable="true"], [contenteditable="true"] * {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
 }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }

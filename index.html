@@ -20,13 +20,27 @@
   document.documentElement.classList.add("app-booting");
 })();
 </script>
-<link rel="stylesheet" href="assets/common.css?v=20261231ag">
-<link rel="stylesheet" href="assets/glass.css?v=20261231ag">
-<link rel="stylesheet" href="assets/maker.css?v=20261231ag">
-<link rel="stylesheet" href="assets/reader.css?v=20261231ag">
-<link rel="stylesheet" href="assets/app.css?v=20261231ag">
-<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231ag">
+<link rel="stylesheet" href="assets/common.css?v=20261231ah">
+<link rel="stylesheet" href="assets/glass.css?v=20261231ah">
+<link rel="stylesheet" href="assets/maker.css?v=20261231ah">
+<link rel="stylesheet" href="assets/reader.css?v=20261231ah">
+<link rel="stylesheet" href="assets/app.css?v=20261231ah">
+<link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v=20261231ah">
 <style>
+/* 文字選択禁止（臨界CSS）：外部CSSのキャッシュずれでも効くよう内蔵。
+   入力欄だけは選択・貼り付けを保つ。 */
+html, body,
+body *:not(input):not(textarea):not(select):not([contenteditable="true"]) {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+input, textarea, select,
+[contenteditable="true"], [contenteditable="true"] * {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
 /* スマホ臨界CSS（作成画面）：外部CSSのキャッシュずれでも崩れないよう内蔵 */
 @media (max-width: 760px) {
   html, body, .screen { overflow-x: hidden !important; overflow-x: clip !important; }
@@ -336,11 +350,11 @@
   }, 8000);
 })();
 </script>
-<script defer src="assets/common.js?v=20261231ag"></script>
-<script defer src="assets/app.js?v=20261231ag"></script>
-<script defer src="assets/qrcode.js?v=20261231ag"></script>
-<script defer src="assets/maker.js?v=20261231ag"></script>
-<script defer src="assets/reader.js?v=20261231ag"></script>
-<script defer src="assets/app-ui.js?v=20261231ag"></script>
+<script defer src="assets/common.js?v=20261231ah"></script>
+<script defer src="assets/app.js?v=20261231ah"></script>
+<script defer src="assets/qrcode.js?v=20261231ah"></script>
+<script defer src="assets/maker.js?v=20261231ah"></script>
+<script defer src="assets/reader.js?v=20261231ah"></script>
+<script defer src="assets/app-ui.js?v=20261231ah"></script>
 </body>
 </html>

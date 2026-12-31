@@ -27,6 +27,20 @@
 <link rel="stylesheet" href="assets/app.css?v={{V}}">
 <link rel="preload" as="script" fetchpriority="high" href="assets/app-ui.js?v={{V}}">
 <style>
+/* 文字選択禁止（臨界CSS）：外部CSSのキャッシュずれでも効くよう内蔵。
+   入力欄だけは選択・貼り付けを保つ。 */
+html, body,
+body *:not(input):not(textarea):not(select):not([contenteditable="true"]) {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+input, textarea, select,
+[contenteditable="true"], [contenteditable="true"] * {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
 /* スマホ臨界CSS（作成画面）：外部CSSのキャッシュずれでも崩れないよう内蔵 */
 @media (max-width: 760px) {
   html, body, .screen { overflow-x: hidden !important; overflow-x: clip !important; }
