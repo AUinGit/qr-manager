@@ -21,6 +21,7 @@ const AMBER = '#f5b301'
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
 const itemSurface = (_dark: boolean) => 'hybrid' as const
+const HEADER_OPTICS = { dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
 const THIN_OPTICS = {
   rim: 0.65, rimWidth: 0.6, bevel: 0.7,
   borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
@@ -31,13 +32,17 @@ const THIN_OPTICS = {
 const $ = (id: string) => document.getElementById(id) as HTMLElement | null
 const click = (id: string) => ($(id) as HTMLButtonElement | null)?.click()
 
+// 明暗は全体で1つのリスナーを共有する（部品ごとに付けない）
+const darkMq = matchMedia('(prefers-color-scheme: dark)')
+const darkListeners = new Set<() => void>()
+darkMq.addEventListener('change', () => darkListeners.forEach((fn) => fn()))
 function useDark(): boolean {
-  const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  const [dark, setDark] = useState(darkMq.matches)
   useEffect(() => {
-    const mq = matchMedia('(prefers-color-scheme: dark)')
-    const on = () => setDark(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
+    const on = () => setDark(darkMq.matches)
+    darkListeners.add(on)
+    on()
+    return () => { darkListeners.delete(on) }
   }, [])
   return dark
 }
@@ -69,16 +74,20 @@ function MirrorInput({ id, label, placeholder, list, inputMode, maxLength, type 
   const dark = useDark()
   const [value, setValue] = useState(() => ($(id) as HTMLInputElement | null)?.value ?? '')
   const focused = useRef(false)
-  // reader.js側で値が変わったら写す（手入力の確定で空になる等）
+  // reader.js側で値が変わったら写す（手入力の確定で空になる等）。
+  // ポーリングはせず、素の欄のinputイベントで受ける（reader.jsは
+  // プログラムで空にするときもinputを流す）。
   useEffect(() => {
-    const timer = setInterval(() => {
+    const el = $(id) as HTMLInputElement | null
+    if (!el) return
+    const onInput = () => {
       // カメラ読み取り中は描画を凍結する（reader.jsのcamera-scanning）
       if (document.body.classList.contains('camera-scanning')) return
-      const el = $(id) as HTMLInputElement | null
-      if (el && !focused.current && el.value !== value) setValue(el.value)
-    }, 200)
-    return () => clearInterval(timer)
-  }, [id, value])
+      if (!focused.current) setValue((prev) => (prev === el.value ? prev : el.value))
+    }
+    el.addEventListener('input', onInput)
+    return () => el.removeEventListener('input', onInput)
+  }, [id])
   const input = (
     <GlassInput surface={itemSurface(dark)} optics={THIN_OPTICS}
       size="md"
@@ -113,13 +122,15 @@ function MirrorInput({ id, label, placeholder, list, inputMode, maxLength, type 
 function MirrorCheckbox({ id, label, dark }: { id: string; label: string; dark: boolean }) {
   const [checked, setChecked] = useState(() => ($(id) as HTMLInputElement | null)?.checked ?? false)
   useEffect(() => {
-    const timer = setInterval(() => {
+    const el = $(id) as HTMLInputElement | null
+    if (!el) return
+    const onChange = () => {
       if (document.body.classList.contains('camera-scanning')) return
-      const el = $(id) as HTMLInputElement | null
-      if (el && el.checked !== checked) setChecked(el.checked)
-    }, 200)
-    return () => clearInterval(timer)
-  }, [id, checked])
+      setChecked((prev) => (prev === el.checked ? prev : el.checked))
+    }
+    el.addEventListener('change', onChange)
+    return () => el.removeEventListener('change', onChange)
+  }, [id])
   return (
     <Checkbox
       size="md" theme={dark ? 'dark' : 'light'} color={AMBER}
@@ -141,7 +152,7 @@ function Header() {
   const dark = useDark()
   return (
     <>
-      <GlassCard surface="hybrid" optics={{ dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }} className="border-transparent! dark:border-white/5! flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-2 max-sm:px-3.5">
+      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-2 max-sm:px-3.5">
         <span className="text-[17px] font-bold tracking-wide whitespace-nowrap">QR読取</span>
         <span className="text-xs opacity-60 whitespace-nowrap max-sm:hidden">プリントの所在と期限の管理</span>
       </GlassCard>
@@ -258,32 +269,66 @@ function enhanceDynamic(root: HTMLElement, dark: boolean): () => void {
       r.render(<DynamicInput input={input} />)
     }
   }
-  const enhance = () => {
-    // カメラ読み取り中はガラス置換も止める（停止後の一覧反映で走る）
-    if (document.body.classList.contains('camera-scanning')) return
-    root.querySelectorAll<HTMLElement>('button.btn:not([data-glass-done]), input.field:not([data-glass-done])')
-      .forEach(queue)
-    // 消えた置き場所のReactルートと待ち行列を片付ける
-    roots.forEach((r, host) => {
-      if (!host.isConnected) {
-        r.unmount()
-        roots.delete(host)
+  // 増えた分だけ処理する。以前は変化のたびに一覧全体を走査し直して
+  // いたため、ガラス化で置き場所を挿すたびに全件走査が連鎖していた。
+  const CANDIDATE = 'button.btn:not([data-glass-done]), input.field:not([data-glass-done])'
+  const frozenQueue: HTMLElement[] = []
+  const collect = (node: Node) => {
+    if (!(node instanceof HTMLElement)) return
+    // 自分で挿したガラスの置き場所は対象外
+    if (node.closest('.glass-host-inline, .glass-host-block')) return
+    if (node.matches(CANDIDATE)) queue(node)
+    node.querySelectorAll<HTMLElement>(CANDIDATE).forEach(queue)
+  }
+  const processAdded = (nodes: NodeList) => {
+    // カメラ読み取り中はガラス置換も止める（停止後にまとめて処理）
+    if (document.body.classList.contains('camera-scanning')) {
+      nodes.forEach((node) => { if (node instanceof HTMLElement) frozenQueue.push(node) })
+      return
+    }
+    nodes.forEach(collect)
+  }
+  const cleanupRemoved = (nodes: NodeList) => {
+    nodes.forEach((node) => {
+      if (!(node instanceof HTMLElement)) return
+      const hosts: HTMLElement[] = []
+      if (node.classList.contains('glass-host-inline') ||
+          node.classList.contains('glass-host-block')) hosts.push(node)
+      node.querySelectorAll<HTMLElement>('.glass-host-inline, .glass-host-block')
+        .forEach((host) => hosts.push(host))
+      hosts.forEach((host) => {
+        const r = roots.get(host)
+        if (r) { r.unmount(); roots.delete(host) }
+      })
+      const dropPending = (el: HTMLElement) => {
+        if (pending.delete(el)) io?.unobserve(el)
       }
-    })
-    pending.forEach((el) => {
-      if (!el.isConnected) {
-        io?.unobserve(el)
-        pending.delete(el)
-      }
+      if (node.matches('button.btn, input.field')) dropPending(node)
+      node.querySelectorAll<HTMLElement>('button.btn, input.field').forEach(dropPending)
     })
   }
-  enhance()
-  const mo = new MutationObserver(enhance)
+  root.querySelectorAll<HTMLElement>(CANDIDATE).forEach(queue)
+  const mo = new MutationObserver((records) => {
+    for (const record of records) {
+      processAdded(record.addedNodes)
+      cleanupRemoved(record.removedNodes)
+    }
+  })
   mo.observe(root, { childList: true, subtree: true })
+  // 凍結中にたまった分は、凍結が解けたら処理する
+  const bodyMo = new MutationObserver(() => {
+    if (document.body.classList.contains('camera-scanning')) return
+    if (!frozenQueue.length) return
+    const queued = frozenQueue.splice(0)
+    queued.forEach((node) => { if (node.isConnected) collect(node) })
+  })
+  bodyMo.observe(document.body, { attributes: true, attributeFilter: ['class'] })
   return () => {
     mo.disconnect()
+    bodyMo.disconnect()
     io?.disconnect()
     pending.clear()
+    frozenQueue.length = 0
     roots.forEach((r) => r.unmount())
     roots.clear()
   }
@@ -330,7 +375,7 @@ function App() {
       section.before(host)
       const r = createRoot(host)
       r.render(
-        <GlassCard surface="hybrid" optics={{ dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }} className="border-transparent! dark:border-white/5! rounded-[18px]! p-0!">
+        <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! rounded-[18px]! p-0!">
           <div ref={(el) => { if (el && section.parentElement !== el) el.appendChild(section) }} />
         </GlassCard>,
       )

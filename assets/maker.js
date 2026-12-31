@@ -56,6 +56,7 @@
     page: 0
   };
   var undoStack = [], redoStack = [];
+  var entriesVersion = 0; // シートキャッシュと警告件数の鍵
 
   function pageCount() {
     return Math.max(1, Math.ceil(state.entries.length / PER_PAGE));
@@ -78,7 +79,8 @@
     }
   }, 300);
   function markDirty() {
-    saveStateEl.textContent = "保存中…";
+    if (saveStateEl.textContent !== "保存中…")
+      saveStateEl.textContent = "保存中…";
     saveSoon();
   }
   function restore() {
@@ -104,6 +106,7 @@
     if (from.length === 0) return;
     to.push(JSON.stringify(state.entries));
     state.entries = JSON.parse(from.pop());
+    entriesVersion++;
     state.selection = clamp(state.selection, 0, maxIndex());
     state.page = clamp(state.page, 0, pageCount() - 1);
     render();
@@ -205,11 +208,44 @@
   var baseSheet = null, overlaySheet = null, frameEl = null;
   var transition = null; // {from,to,axis,progress,animating}
 
+  // シートDOMのキャッシュ。70件分のSVGは約123KBあり、組み直すたびに
+  // 文字列生成＋HTML解析＋レイアウトが走る。内容が変わっていない
+  // ページ（ページ送りの戻り、選択移動、設定の往復など）は再利用する。
+  var sheetCache = new Map();
+  function sheetKey(page) {
+    var st = state.settings;
+    return [page, entriesVersion, st.size, st.ec, st.version, st.fg, st.bg,
+      st.direction, st.showNumbers].join("|");
+  }
   function makeSheet(page, className) {
-    var div = document.createElement("div");
+    var key = sheetKey(page);
+    var div = sheetCache.get(key);
+    if (!div) {
+      div = document.createElement("div");
+      div.innerHTML = sheetSVG(page, { forExport: false });
+      sheetCache.set(key, div);
+      // ページ送りで2枚使う分＋αだけ残す
+      while (sheetCache.size > 4)
+        sheetCache.delete(sheetCache.keys().next().value);
+    } else {
+      // 最近使ったものを後ろへ（古いものから捨てるため）
+      sheetCache.delete(key);
+      sheetCache.set(key, div);
+    }
     div.className = "sheet" + (className ? " " + className : "");
-    div.innerHTML = sheetSVG(page, { forExport: false });
+    div.style.transform = "";
+    div.style.opacity = "";
+    div.style.boxShadow = "";
     return div;
+  }
+  // スライダー・色の連続入力では、1フレームに1回だけ描き直す
+  var sheetsRaf = 0;
+  function scheduleRenderSheets() {
+    if (sheetsRaf) return;
+    sheetsRaf = requestAnimationFrame(function () {
+      sheetsRaf = 0;
+      renderSheets();
+    });
   }
   function renderSheets() {
     slotEl.innerHTML = "";
@@ -227,10 +263,15 @@
     } else {
       baseSheet = makeSheet(state.page);
       slotEl.appendChild(baseSheet);
-      addCellHits(baseSheet);
+      // キャッシュ再利用時はクリック判定が付いている（向きが変われば別シート）
+      if (!baseSheet.dataset.hits) {
+        addCellHits(baseSheet);
+        baseSheet.dataset.hits = "1";
+      }
     }
     frameEl = document.createElement("div");
     frameEl.className = "selection-frame";
+    lastFrameStyle = "";
     slotEl.appendChild(frameEl);
     positionFrame(false);
   }
@@ -238,8 +279,11 @@
     if (!transition || !overlaySheet) return;
     var p = transition.progress;
     var forward = transition.to > transition.from;
-    var rect = slotEl.getBoundingClientRect();
-    var dist = (transition.axis === "y" ? rect.height : rect.width) + 28;
+    if (!transition.dist) {
+      var rect = slotRect();
+      transition.dist = (transition.axis === "y" ? rect.height : rect.width) + 28;
+    }
+    var dist = transition.dist;
     var offset, opacity;
     if (forward) {
       offset = -p * dist;          // 今のページが上を滑り去る
@@ -305,7 +349,7 @@
     if (axis !== wheelAxis) return;
     var forward = transition.to > transition.from;
     wheelRaw += forward ? delta : -delta;
-    var rect = slotEl.getBoundingClientRect();
+    var rect = slotRect();
     var dist = (wheelAxis === "y" ? rect.height : rect.width) + 28;
     wheelRaw = clamp(wheelRaw, 0, dist);
     transition.progress = wheelRaw / dist;
@@ -329,18 +373,40 @@
     var cell = cellOf(state.selection);
     return labelXY(cell.col, cell.row);
   }
+  // スロット寸法は長押し・枠アニメーションの毎フレーム読むと
+  // レイアウト計算を強いるため、大きさが変わるまで覚えておく
+  var cachedSlotRect = null;
+  function slotRect() {
+    if (!cachedSlotRect) cachedSlotRect = slotEl.getBoundingClientRect();
+    return cachedSlotRect;
+  }
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(function () {
+      cachedSlotRect = null;
+      if (transition) transition.dist = 0;
+      drawFrame();
+    }).observe(slotEl);
+  }
+  var lastFrameStyle = "";
   function drawFrame() {
     if (!frameEl || !framePos) return;
     var cell = cellOf(state.selection);
     var visible = !transition && cell.page === state.page;
-    frameEl.style.display = visible ? "block" : "none";
+    var display = visible ? "block" : "none";
+    if (frameEl.style.display !== display) frameEl.style.display = display;
     if (!visible) return;
-    var rect = slotEl.getBoundingClientRect();
-    var scale = rect.width / PAGE_W;
-    frameEl.style.width = LABEL * scale + "px";
-    frameEl.style.height = LABEL * scale + "px";
-    frameEl.style.left = "0";
-    frameEl.style.top = "0";
+    var scale = slotRect().width / PAGE_W;
+    var styleKey = scale + "|" + framePos.x + "|" + framePos.y;
+    if (styleKey === lastFrameStyle && frameEl.dataset.sized) return;
+    lastFrameStyle = styleKey;
+    if (!frameEl.dataset.sized || frameEl.dataset.scale !== String(scale)) {
+      frameEl.dataset.sized = "1";
+      frameEl.dataset.scale = String(scale);
+      frameEl.style.width = LABEL * scale + "px";
+      frameEl.style.height = LABEL * scale + "px";
+      frameEl.style.left = "0";
+      frameEl.style.top = "0";
+    }
     frameEl.style.transform = "translate(" + framePos.x * scale + "px," +
       framePos.y * scale + "px)";
   }
@@ -486,23 +552,40 @@
   }
 
   /* ---------- 表示更新 ---------- */
+  // 変わっていない文字・状態は書き換えない（長押し移動中は毎フレーム
+  // 呼ばれるため、DOM書き込みと警告件数の全件走査を避ける）
+  function setText(id, text) {
+    var el = document.getElementById(id);
+    if (el.textContent !== text) el.textContent = text;
+  }
+  function setDisabled(id, disabled) {
+    var el = document.getElementById(id);
+    if (el.disabled !== disabled) el.disabled = disabled;
+  }
+  var overflowCache = { key: "", n: 0 };
+  function overflowCountCached() {
+    var key = entriesVersion + "|" + state.settings.ec + "|" +
+      state.settings.version;
+    if (overflowCache.key !== key)
+      overflowCache = { key: key, n: overflowCount() };
+    return overflowCache.n;
+  }
   function updateLabels() {
-    document.getElementById("count-label").textContent = state.entries.length + "件";
-    document.getElementById("page-label").textContent =
-      (state.page + 1) + " / " + pageCount();
-    document.getElementById("prev-page").disabled = state.page <= 0;
-    document.getElementById("next-page").disabled = state.page >= pageCount() - 1;
+    setText("count-label", state.entries.length + "件");
+    setText("page-label", (state.page + 1) + " / " + pageCount());
+    setDisabled("prev-page", state.page <= 0);
+    setDisabled("next-page", state.page >= pageCount() - 1);
     var cell = cellOf(state.selection);
-    document.getElementById("selection-label").textContent =
+    setText("selection-label",
       "選択中：" + (state.selection + 1) + "番目（" + (cell.page + 1) +
-      "ページ・" + (cell.row + 1) + "段・" + (cell.col + 1) + "列）";
-    document.getElementById("cell-label").textContent =
-      "選択中のマス（" + (state.selection + 1) + "番目）";
+      "ページ・" + (cell.row + 1) + "段・" + (cell.col + 1) + "列）");
+    setText("cell-label", "選択中のマス（" + (state.selection + 1) + "番目）");
     var warn = document.getElementById("overflow-warn");
-    var n = overflowCount();
-    warn.hidden = n === 0;
-    if (n > 0) warn.textContent = n + "件がこの型番・誤り訂正レベルに入りません。" +
-      "型番を自動にするか、大きい型番を選んでください。";
+    var n = overflowCountCached();
+    if (warn.hidden !== (n === 0)) warn.hidden = n === 0;
+    if (n > 0) setText("overflow-warn",
+      n + "件がこの型番・誤り訂正レベルに入りません。" +
+      "型番を自動にするか、大きい型番を選んでください。");
   }
   function render() {
     state.page = clamp(state.page, 0, pageCount() - 1);
@@ -523,6 +606,7 @@
   function mutate(fn) {
     pushHistory();
     fn();
+    entriesVersion++;
     render();
     markDirty();
   }
@@ -698,7 +782,7 @@
   sizeSlider.addEventListener("input", function () {
     state.settings.size = parseFloat(sizeSlider.value);
     refreshSize();
-    renderSheets();
+    scheduleRenderSheets();
     markDirty();
   });
 
@@ -733,7 +817,7 @@
     color.addEventListener("input", function () {
       state.settings[key] = color.value;
       hex.value = color.value.toUpperCase();
-      renderSheets();
+      scheduleRenderSheets();
       markDirty();
     });
     hex.addEventListener("change", function () {
@@ -812,7 +896,11 @@
     if (ARROWS[event.key] && hold && hold.dir === ARROWS[event.key]) endHold();
   });
   window.addEventListener("blur", function () { if (hold) endHold(); });
-  window.addEventListener("resize", drawFrame);
+  window.addEventListener("resize", function () {
+    cachedSlotRect = null;
+    if (transition) transition.dist = 0;
+    drawFrame();
+  });
 
   document.getElementById("prev-page").addEventListener("click", function () {
     goToPage(state.page - 1, "y");

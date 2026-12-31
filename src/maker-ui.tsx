@@ -2,7 +2,7 @@
 // 部品は公式Liquid Glass UI（src/components/liquid-glass/、改変なし）をそのまま使い、
 // カスタマイズはpropsとclassNameのみ。機能ロジックは既存assets/maker.jsが持ち、
 // ここは非表示の素の要素（maker.jsが結線済み）への橋渡しだけを行う。
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 
@@ -22,6 +22,11 @@ const AMBER = '#f5b301'
 // 質感をそろえるため明暗ともhybrid（公式既定）。ライトだけfrostedにすると
 // 軌道・入力欄が平面っぽくなり、tintedのアンバーだけ立体感が浮いた。
 const itemSurface = (_dark: boolean) => 'hybrid' as const
+const HEADER_OPTICS = { dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }
+const IMPORT_OPTIONS = [{ value: 'append', label: '追加' }, { value: 'replace', label: '置き換え' }]
+const EC_OPTIONS = ['L', 'M', 'Q', 'H'].map((v) => ({ value: v, label: v }))
+const LEFT_DEFAULT = ['input', 'import']
+const RIGHT_DEFAULT = ['qr', 'order']
 const THIN_OPTICS = {
   rim: 0.65, rimWidth: 0.6, bevel: 0.7,
   borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
@@ -44,9 +49,16 @@ type Snap = {
   warn: string; cellValue: string; seqCleared: boolean; entries: number
 }
 
+// 選択肢は初期化時に決まって変わらないため、一度だけ読む
+const optsCache = new Map<string, { value: string; label: string }[]>()
 function opts(id: string) {
-  const el = $(id) as HTMLSelectElement | null
-  return el ? Array.from(el.options).map((o) => ({ value: o.value, label: o.textContent ?? o.value })) : []
+  let cached = optsCache.get(id)
+  if (!cached) {
+    const el = $(id) as HTMLSelectElement | null
+    cached = el ? Array.from(el.options).map((o) => ({ value: o.value, label: o.textContent ?? o.value })) : []
+    if (cached.length) optsCache.set(id, cached)
+  }
+  return cached
 }
 function activeValue(id: string) {
   return document.querySelector(`#${id} button.active`)?.getAttribute('data-value') ?? ''
@@ -84,18 +96,68 @@ function takeSnap(): Snap {
   }
 }
 
+function sameSnap(a: Snap, b: Snap): boolean {
+  return a.count === b.count && a.save === b.save && a.page === b.page &&
+    a.selection === b.selection && a.cellLabel === b.cellLabel &&
+    a.prevDis === b.prevDis && a.nextDis === b.nextDis &&
+    a.undoDis === b.undoDis && a.redoDis === b.redoDis &&
+    a.size === b.size && a.sizeText === b.sizeText && a.ec === b.ec &&
+    a.importMode === b.importMode && a.comma === b.comma &&
+    a.numbers === b.numbers && a.frames === b.frames &&
+    a.version === b.version && a.direction === b.direction &&
+    a.warn === b.warn && a.cellValue === b.cellValue &&
+    a.seqCleared === b.seqCleared && a.entries === b.entries
+}
+
+/** 素の要素の変化をイベントで受けて写す（ポーリングはしない）。
+    変化は1フレームに1回へまとめ、値が同じなら再描画しない。 */
 function useSnap(): Snap {
   const [snap, setSnap] = useState<Snap>(takeSnap)
-  const last = useRef('')
+  const snapRef = useRef(snap)
   useEffect(() => {
-    const tick = () => {
+    let raf = 0
+    const flush = () => {
+      raf = 0
       const next = takeSnap()
-      const key = JSON.stringify(next)
-      if (key !== last.current) { last.current = key; setSnap(next) }
+      if (!sameSnap(snapRef.current, next)) {
+        snapRef.current = next
+        setSnap(next)
+      }
     }
-    tick()
-    const timer = setInterval(tick, 120)
-    return () => clearInterval(timer)
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(flush) }
+    const mo = new MutationObserver(schedule)
+    // 文字が変わる表示
+    for (const id of ['count-label', 'save-state', 'page-label',
+      'selection-label', 'cell-label', 'size-value', 'overflow-warn']) {
+      const el = $(id)
+      if (el) mo.observe(el, { childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] })
+    }
+    // 無効状態・選択状態・スイッチ状態
+    for (const id of ['prev-page', 'next-page', 'undo-btn', 'redo-btn']) {
+      const el = $(id)
+      if (el) mo.observe(el, { attributes: true, attributeFilter: ['disabled'] })
+    }
+    for (const id of ['ec-segmented', 'import-mode']) {
+      const el = $(id)
+      if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'], subtree: true })
+    }
+    for (const id of ['comma-switch', 'numbers-switch', 'frames-switch']) {
+      const el = $(id)
+      if (el) mo.observe(el, { attributes: true, attributeFilter: ['aria-checked'] })
+    }
+    // 値がプロパティで変わる入力（スライダー・セレクト・結線用入力欄）
+    document.addEventListener('input', schedule, true)
+    document.addEventListener('change', schedule, true)
+    const onVisible = () => { if (!document.hidden && raf) { cancelAnimationFrame(raf); flush() } }
+    document.addEventListener('visibilitychange', onVisible)
+    schedule()
+    return () => {
+      mo.disconnect()
+      document.removeEventListener('input', schedule, true)
+      document.removeEventListener('change', schedule, true)
+      document.removeEventListener('visibilitychange', onVisible)
+      if (raf) cancelAnimationFrame(raf)
+    }
   }, [])
   return snap
 }
@@ -136,8 +198,11 @@ function Label({ children }: { children: React.ReactNode }) {
   return <div className="text-[13px] font-medium opacity-60">{children}</div>
 }
 
-function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
-  const theme = dark ? 'dark' : 'light'
+// 区画ごとにメモ化する。選択移動では入力区画だけ、大きさ変更では
+// QR設定区画だけが描き直され、他のガラス部品は触らない。
+const InputSection = memo(function InputSection({ cellLabel, cellValue, selection, seqCleared, dark }: {
+  cellLabel: string; cellValue: string; selection: string; seqCleared: boolean; dark: boolean
+}) {
   const [seq, setSeq] = useState('')
   const [cell, setCell] = useState('')
   const cellFocus = useRef(false)
@@ -148,10 +213,10 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
 
   // 選択が変わったらマス編集欄へ写す（編集中は触らない）
   useEffect(() => {
-    if (!cellFocus.current) setCell(snap.cellValue)
-  }, [snap.cellValue, snap.selection])
+    if (!cellFocus.current) setCell(cellValue)
+  }, [cellValue, selection])
   // 追加後にmaker.jsが空にしたらこちらも空にする
-  useEffect(() => { if (snap.seqCleared && document.activeElement !== seqInputEl()) setSeq('') }, [snap.seqCleared])
+  useEffect(() => { if (seqCleared && document.activeElement !== seqInputEl()) setSeq('') }, [seqCleared])
 
   const addSeq = () => {
     mirror('seq-input', seq)
@@ -167,8 +232,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
     fire(hidden, 'blur')
   }
 
-  const left = (
-    <GlassAccordion variant="tiles" multiple bounce={false} optics={THIN_OPTICS} defaultValue={['input', 'import']}>
+  return (
       <Section value="input" title="入力">
         <div className="flex items-center gap-2">
           <div ref={seqWrap} className="min-w-0 flex-1">
@@ -193,7 +257,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
           </GlassButton>
         </div>
         <Field>
-          <FieldLabel>{snap.cellLabel || '選択中のマス'}</FieldLabel>
+          <FieldLabel>{cellLabel || '選択中のマス'}</FieldLabel>
           <div ref={cellWrap}>
           <GlassInput surface={itemSurface(dark)} optics={THIN_OPTICS}
             size="md"
@@ -217,7 +281,14 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
           </div>
         </Field>
       </Section>
+  )
+})
 
+const ImportSection = memo(function ImportSection({ importMode, comma, dark }: {
+  importMode: string; comma: boolean; dark: boolean
+}) {
+  const theme = dark ? 'dark' : 'light'
+  return (
       <Section value="import" title="インポート">
         <div id="drop-zone-slot" />
         <div id="paste-slot" />
@@ -227,35 +298,39 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
             size="md"
             className="min-w-0 flex-1 basis-40 [&>button]:flex-1"
             highlightClassName="bg-[#f5b301] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
-            value={snap.importMode || 'append'}
+            value={importMode || 'append'}
             onValueChange={(v: string) => {
               document.querySelector<HTMLButtonElement>(`#import-mode button[data-value="${v}"]`)?.click()
             }}
-            options={[{ value: 'append', label: '追加' }, { value: 'replace', label: '置き換え' }]}
+            options={IMPORT_OPTIONS}
           />
           <GlassButton surface={itemSurface(dark)} size="md" className="border-transparent! shadow-none! max-sm:min-h-10 max-sm:flex-1" onClick={() => click('paste-import')}>貼り付けを取り込む</GlassButton>
         </div>
         <Switch
           size="md" theme={theme} color={AMBER} labelSide="left"
           label="カンマも区切りにする"
-          checked={snap.comma}
+          checked={comma}
           onChange={() => click('comma-switch')}
         />
         <p className="note">改行がある場合は改行を優先し、カンマは文字列の一部として扱います。</p>
       </Section>
-    </GlassAccordion>
   )
+})
 
-  const right = (
-    <GlassAccordion variant="tiles" multiple bounce={false} optics={THIN_OPTICS} defaultValue={['qr', 'order']}>
+const QrSection = memo(function QrSection({ size, sizeText, ec, version, versionOpts, warn, dark }: {
+  size: number; sizeText: string; ec: string; version: string
+  versionOpts: { value: string; label: string }[]; warn: string; dark: boolean
+}) {
+  const theme = dark ? 'dark' : 'light'
+  return (
       <Section value="qr" title="QRコードの設定">
         {/* 静止時は公式の白いピル（restFrost=1が既定）で色で塗り、
             押下・スライド中は公式仕様どおり透明なレンズになる。
             持ち手色を指定するpropsはなく、白固定。重ね塗りはしない。 */}
         <RangeSlider rimIntensity={0.6} restFrost={1}
           size="lg" theme={theme} color={AMBER} lensScale={0.65}
-          label={`大きさ ${snap.sizeText}`} showValue={false}
-          min={0.1} max={1} step={0.01} value={snap.size}
+          label={`大きさ ${sizeText}`} showValue={false}
+          min={0.1} max={1} step={0.01} value={size}
           onChange={(v: number) => mirror('size-slider', String(v))}
         />
         <div className="flex flex-col gap-1.5">
@@ -265,11 +340,11 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
             size="md"
             className="w-full [&>button]:flex-1"
             highlightClassName="bg-[#f5b301] text-[#1a1400] dark:bg-neutral-600 dark:text-white"
-            value={snap.ec || 'L'}
+            value={ec || 'L'}
             onValueChange={(v: string) => {
               document.querySelector<HTMLButtonElement>(`#ec-segmented button[data-value="${v}"]`)?.click()
             }}
-            options={['L', 'M', 'Q', 'H'].map((v) => ({ value: v, label: v }))}
+            options={EC_OPTIONS}
           />
           <p className="note">誤り訂正OFFはQRコードの仕様上できません。Lが最小です。</p>
         </div>
@@ -277,40 +352,48 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
           <GlassSelect surface={itemSurface(dark)}
             label="シンボルサイズ（型番）"
             className="w-full"
-            value={snap.version}
-            options={snap.versionOpts}
+            value={version}
+            options={versionOpts}
             onValueChange={(v: string | null) => { if (v !== null) mirror('version-select', v, 'change') }}
           />
         </div>
-        {snap.warn && <p className="warn">{snap.warn}</p>}
+        {warn && <p className="warn">{warn}</p>}
         <div id="color-slot" />
       </Section>
+  )
+})
 
+const OrderSection = memo(function OrderSection({ direction, directionOpts, numbers, frames, entries, dark }: {
+  direction: string; directionOpts: { value: string; label: string }[]
+  numbers: boolean; frames: boolean; entries: number; dark: boolean
+}) {
+  const theme = dark ? 'dark' : 'light'
+  return (
       <Section value="order" title="順序と表示">
         <div className="flex flex-col gap-1.5">
           <GlassSelect surface={itemSurface(dark)}
             label="埋める向き"
             className="w-full"
-            value={snap.direction}
-            options={snap.directionOpts}
+            value={direction}
+            options={directionOpts}
             onValueChange={(v: string | null) => { if (v !== null) mirror('direction-select', v, 'change') }}
           />
         </div>
         <Switch
           size="md" theme={theme} color={AMBER} labelSide="left"
           label="プレビューに番号"
-          checked={snap.numbers}
+          checked={numbers}
           onChange={() => click('numbers-switch')}
         />
         <Switch
           size="md" theme={theme} color={AMBER} labelSide="left"
           label="書き出しにラベル枠"
-          checked={snap.frames}
+          checked={frames}
           onChange={() => click('frames-switch')}
         />
         <p className="note">矢印キーで選択を移動（長押しで連続移動）、Deleteで削除。取り消しは⌘Z／Ctrl+Z。</p>
         <GlassDialog alert>
-          <GlassDialogTrigger size="md" className="self-start text-[#c0392b] dark:text-[#ff7a6b]" disabled={snap.entries === 0}>
+          <GlassDialogTrigger size="md" className="self-start text-[#c0392b] dark:text-[#ff7a6b]" disabled={entries === 0}>
             すべて消去
           </GlassDialogTrigger>
           <GlassDialogContent optics={THIN_OPTICS}>
@@ -328,49 +411,66 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
           </GlassDialogContent>
         </GlassDialog>
       </Section>
-    </GlassAccordion>
   )
+})
 
+function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
   return (
     <>
-      <div className="sidebar-col">{left}</div>
-      <div className="sidebar-col">{right}</div>
+      <div className="sidebar-col">
+        <GlassAccordion variant="tiles" multiple bounce={false} optics={THIN_OPTICS} defaultValue={LEFT_DEFAULT}>
+          <InputSection cellLabel={snap.cellLabel} cellValue={snap.cellValue}
+            selection={snap.selection} seqCleared={snap.seqCleared} dark={dark} />
+          <ImportSection importMode={snap.importMode} comma={snap.comma} dark={dark} />
+        </GlassAccordion>
+      </div>
+      <div className="sidebar-col">
+        <GlassAccordion variant="tiles" multiple bounce={false} optics={THIN_OPTICS} defaultValue={RIGHT_DEFAULT}>
+          <QrSection size={snap.size} sizeText={snap.sizeText} ec={snap.ec}
+            version={snap.version} versionOpts={snap.versionOpts} warn={snap.warn} dark={dark} />
+          <OrderSection direction={snap.direction} directionOpts={snap.directionOpts}
+            numbers={snap.numbers} frames={snap.frames} entries={snap.entries} dark={dark} />
+        </GlassAccordion>
+      </div>
     </>
   )
 }
 
-function Header({ snap, dark }: { snap: Snap; dark: boolean }) {
+const Header = memo(function Header({ count, save }: { count: string; save: string }) {
   return (
     <>
-      <GlassCard surface="hybrid" optics={{ dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }} className="border-transparent! dark:border-white/5! header-card flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-0 max-sm:px-3.5">
+      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! header-card flex items-center gap-3 rounded-full! px-5 py-2 max-sm:gap-0 max-sm:px-3.5">
         <span className="text-[17px] font-bold tracking-wide whitespace-nowrap max-sm:text-[15px]">QRラベル作成</span>
         <span className="header-subtitle text-xs opacity-60 whitespace-nowrap max-sm:hidden">エーワン31555・20×20mm・70面</span>
       </GlassCard>
       <span className="flex-1" />
-      <GlassCard surface="hybrid" optics={{ dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }} className="border-transparent! dark:border-white/5! header-card flex items-center gap-3 rounded-full! px-5 py-2 text-[13px] max-sm:gap-0 max-sm:px-3">
-        <span className="tabular-nums opacity-70 whitespace-nowrap">{snap.count}</span>
-        <span className="header-save text-xs opacity-60 whitespace-nowrap max-sm:hidden">{snap.save}</span>
+      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! header-card flex items-center gap-3 rounded-full! px-5 py-2 text-[13px] max-sm:gap-0 max-sm:px-3">
+        <span className="tabular-nums opacity-70 whitespace-nowrap">{count}</span>
+        <span className="header-save text-xs opacity-60 whitespace-nowrap max-sm:hidden">{save}</span>
       </GlassCard>
-      <GlassCard surface="hybrid" optics={{ dark: { borderAlpha: 0.06, outlineAlpha: 0.03 } }} className="border-transparent! dark:border-white/5! header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-3">
+      <GlassCard surface="hybrid" optics={HEADER_OPTICS} className="border-transparent! dark:border-white/5! header-card flex items-center rounded-full! px-5 py-2 text-[13px] max-sm:px-3">
         <a className="font-semibold whitespace-nowrap opacity-70 hover:opacity-100" href="index.html">← 選択へ戻る</a>
       </GlassCard>
     </>
   )
-}
+})
 
-function BottomBar({ snap, dark }: { snap: Snap; dark: boolean }) {
+const BottomBar = memo(function BottomBar({ page, selection, prevDis, nextDis, undoDis, redoDis, dark }: {
+  page: string; selection: string; prevDis: boolean; nextDis: boolean
+  undoDis: boolean; redoDis: boolean; dark: boolean
+}) {
   // スペース版と同じく、項目・グループごとに別体のガラスに分ける
   return (
     <div className="bottom-bar-wrap flex max-w-full flex-col items-center gap-1.5">
       <div className="bottom-groups flex max-w-full flex-wrap items-center justify-center gap-2 max-sm:gap-1.5" role="group" aria-label="ページと書き出し">
         <GlassButtonGroup surface={itemSurface(dark)} size="md" material="clear" className="max-sm:p-0!" aria-label="ページ">
-          <GlassButtonGroupItem aria-label="前のページ" disabled={snap.prevDis} onClick={() => click('prev-page')}>←</GlassButtonGroupItem>
-          <GlassButtonGroupText className="min-w-[64px] justify-center tabular-nums">{snap.page}</GlassButtonGroupText>
-          <GlassButtonGroupItem aria-label="次のページ" disabled={snap.nextDis} onClick={() => click('next-page')}>→</GlassButtonGroupItem>
+          <GlassButtonGroupItem aria-label="前のページ" disabled={prevDis} onClick={() => click('prev-page')}>←</GlassButtonGroupItem>
+          <GlassButtonGroupText className="min-w-[64px] justify-center tabular-nums">{page}</GlassButtonGroupText>
+          <GlassButtonGroupItem aria-label="次のページ" disabled={nextDis} onClick={() => click('next-page')}>→</GlassButtonGroupItem>
         </GlassButtonGroup>
         <GlassButtonGroup surface={itemSurface(dark)} size="md" material="clear" className="max-sm:p-0!" aria-label="編集">
-          <GlassButtonGroupItem disabled={snap.undoDis} onClick={() => click('undo-btn')}>取り消し</GlassButtonGroupItem>
-          <GlassButtonGroupItem disabled={snap.redoDis} onClick={() => click('redo-btn')}>やり直し</GlassButtonGroupItem>
+          <GlassButtonGroupItem disabled={undoDis} onClick={() => click('undo-btn')}>取り消し</GlassButtonGroupItem>
+          <GlassButtonGroupItem disabled={redoDis} onClick={() => click('redo-btn')}>やり直し</GlassButtonGroupItem>
           <GlassButtonGroupItem className="text-[#c0392b] dark:text-[#ff7a6b]" onClick={() => click('delete-btn')}>削除</GlassButtonGroupItem>
         </GlassButtonGroup>
         <GlassButtonGroup surface={itemSurface(dark)} size="md" material="clear" className="max-sm:p-0!" aria-label="書き出し">
@@ -382,10 +482,10 @@ function BottomBar({ snap, dark }: { snap: Snap; dark: boolean }) {
           <GlassButtonGroupItem className="font-bold" onClick={() => click('print-btn')}>プリント</GlassButtonGroupItem>
         </GlassButtonGroup>
       </div>
-      <div className="selection-label">{snap.selection}</div>
+      <div className="selection-label">{selection}</div>
     </div>
   )
-}
+})
 
 function App() {
   const snap = useSnap()
@@ -403,9 +503,13 @@ function App() {
   return (
     <>
       <GlassStyles />
-      <Portal id="header-root"><Header snap={snap} dark={dark} /></Portal>
+      <Portal id="header-root"><Header count={snap.count} save={snap.save} /></Portal>
       <Portal id="sidebar-root"><Sidebar snap={snap} dark={dark} /></Portal>
-      <Portal id="bottom-root"><BottomBar snap={snap} dark={dark} /></Portal>
+      <Portal id="bottom-root">
+        <BottomBar page={snap.page} selection={snap.selection}
+          prevDis={snap.prevDis} nextDis={snap.nextDis}
+          undoDis={snap.undoDis} redoDis={snap.redoDis} dark={dark} />
+      </Portal>
     </>
   )
 }

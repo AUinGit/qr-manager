@@ -555,7 +555,9 @@
     return emptyData();
   }
 
+  var dataVersion = 0; // 一覧描画キャッシュの鍵
   function saveData() {
+    dataVersion++;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* 保存失敗は黙る */ }
   }
 
@@ -593,7 +595,7 @@
 
   function setStatus(message) {
     if (scanningFrozen) { pendingStatus = message; return; }
-    statusEl.textContent = message;
+    if (statusEl.textContent !== message) statusEl.textContent = message;
   }
 
   // カメラ表示の中の件数。凍結の例外として、数字のテキスト書き換え
@@ -732,7 +734,7 @@
       setStatus("カメラで読み取り中。読み取れたQRコードに枠が付きます。");
       enterScanningFreeze();
       cameraLoop();
-      if (!overlayRaf) overlayRaf = global.requestAnimationFrame(overlayLoop);
+      wakeOverlay();
     }).catch(function (err) {
       cameraStarting = false;
       try { stopCamera(); } catch (e) { /* 表示を優先 */ }
@@ -848,45 +850,81 @@
       escapeHtml(value) + '" ' + attrs + ' autocomplete="off"></label>';
   }
 
+  var choicesCache = { location: null, subject: null };
   function renderChoices() {
-    function fill(listEl, defaults, remembered) {
+    function fill(listEl, defaults, remembered, cacheKey) {
       var seen = {};
       var values = [];
       defaults.concat(remembered).forEach(function (v) {
         if (v && !seen[v]) { seen[v] = true; values.push(v); }
       });
-      listEl.innerHTML = values.map(function (v) {
+      var html = values.map(function (v) {
         return '<option value="' + escapeHtml(v) + '"></option>';
       }).join("");
+      if (choicesCache[cacheKey] !== html) {
+        choicesCache[cacheKey] = html;
+        listEl.innerHTML = html;
+      }
     }
-    fill($("location-list"), DEFAULT_LOCATIONS, data.locations);
-    fill($("subject-list"), DEFAULT_SUBJECTS, data.subjects);
+    fill($("location-list"), DEFAULT_LOCATIONS, data.locations, "location");
+    fill($("subject-list"), DEFAULT_SUBJECTS, data.subjects, "subject");
   }
 
+  // 一覧は内容が変わった側だけ組み直す。innerHTMLの差し替えは
+  // カード生成だけでなくガラス部品の置換（Reactルート・canvas生成）
+  // まで連鎖するため、検索入力のたびに両一覧を作り直すと重い。
+  var renderCache = { tempKey: null, allKey: null };
+  function setTextIfChanged(id, text) {
+    var el = $(id);
+    if (el.textContent !== text) el.textContent = text;
+  }
+  function setHiddenIfChanged(id, hidden) {
+    var el = $(id);
+    if (el.hidden !== hidden) el.hidden = hidden;
+  }
   function render() {
     if (scanningFrozen) { pendingRender = true; return; }
-    $("temp-count").textContent = tempIds.length + "件";
-    $("temp-empty").hidden = tempIds.length > 0;
-    $("temp-list").innerHTML = tempIds.map(function (id) { return itemCardHtml(id, "temp"); }).join("");
+    setTextIfChanged("temp-count", tempIds.length + "件");
+    setHiddenIfChanged("temp-empty", tempIds.length > 0);
+    var tempKey = dataVersion + "|" + tempIds.join(",") + "|" +
+      (editingId && editingId.indexOf("temp:") === 0 ? editingId : "");
+    if (renderCache.tempKey !== tempKey) {
+      renderCache.tempKey = tempKey;
+      $("temp-list").innerHTML = tempIds.map(function (id) { return itemCardHtml(id, "temp"); }).join("");
+    }
 
     var query = $("search").value.trim().toLowerCase();
-    var allIds = Object.keys(data.items).filter(function (id) {
-      if (!query) return true;
-      var it = data.items[id];
-      return [id, it.name, it.subject, it.location, it.note].join(" ").toLowerCase().indexOf(query) !== -1;
-    }).sort(function (a, b) {
-      var da = data.items[a].deadline, db = data.items[b].deadline;
-      if (da && db && da !== db) return da < db ? -1 : 1;
-      if (da && !db) return -1;
-      if (!da && db) return 1;
-      return a < b ? -1 : 1;
-    });
-    $("all-count").textContent = Object.keys(data.items).length + "件";
-    $("all-empty").hidden = allIds.length > 0;
-    $("all-empty").textContent = Object.keys(data.items).length === 0
-      ? "登録はまだありません。" : "検索に合うものがありません。";
-    $("all-list").innerHTML = allIds.map(function (id) { return itemCardHtml(id, "all"); }).join("");
+    var allKey = dataVersion + "|" + query + "|" +
+      (editingId && editingId.indexOf("all:") === 0 ? editingId : "");
+    if (renderCache.allKey !== allKey) {
+      renderCache.allKey = allKey;
+      var allIds = Object.keys(data.items).filter(function (id) {
+        if (!query) return true;
+        var it = data.items[id];
+        return [id, it.name, it.subject, it.location, it.note].join(" ").toLowerCase().indexOf(query) !== -1;
+      }).sort(function (a, b) {
+        var da = data.items[a].deadline, db = data.items[b].deadline;
+        if (da && db && da !== db) return da < db ? -1 : 1;
+        if (da && !db) return -1;
+        if (!da && db) return 1;
+        return a < b ? -1 : 1;
+      });
+      setHiddenIfChanged("all-empty", allIds.length > 0);
+      $("all-list").innerHTML = allIds.map(function (id) { return itemCardHtml(id, "all"); }).join("");
+    }
+    setTextIfChanged("all-count", Object.keys(data.items).length + "件");
+    setTextIfChanged("all-empty", Object.keys(data.items).length === 0
+      ? "登録はまだありません。" : "検索に合うものがありません。");
     renderChoices();
+  }
+  // 検索入力は1フレームに1回へまとめる
+  var renderRaf = 0;
+  function scheduleRender() {
+    if (renderRaf) return;
+    renderRaf = global.requestAnimationFrame(function () {
+      renderRaf = 0;
+      render();
+    });
   }
 
   /* ----- 読み取り結果の取り込み ----- */
@@ -931,7 +969,7 @@
     if (!jsQrPromise) {
       jsQrPromise = new Promise(function (resolve, reject) {
         var script = document.createElement("script");
-        script.src = "assets/jsqr.min.js?v=20261231r";
+        script.src = "assets/jsqr.min.js?v=20261231x";
         script.onload = function () { resolve(global.jsQR); };
         script.onerror = function () { jsQrPromise = null; reject(new Error("jsQRを読み込めませんでした")); };
         document.head.appendChild(script);
@@ -1239,6 +1277,7 @@
       return now - o.lastSeen <= OVERLAY_HOLD_MS;
     });
     overlayDirty = true;
+    wakeOverlay();
   }
 
   // 記録の前後で枠の状態を決める。ingestIds の前に呼ぶと、
@@ -1342,10 +1381,19 @@
     ctx.fillText(label, x + padX, y + boxH / 2 + 0.5);
   }
 
+  // 枠が何も無く変化も無い間はrAFを回さない（映像はvideoが更新する）。
+  // 検出で枠が付いたらupdateOverlayから起こす。枠がある間は失効と
+  // 「新しく記録」→「記録済み」の切り替わりのため回し続ける。
   function overlayLoop() {
-    if (!stream) { overlayRaf = null; return; }
+    overlayRaf = null;
+    if (!stream) return;
     drawOverlay();
-    overlayRaf = global.requestAnimationFrame(overlayLoop);
+    if (overlayHits.length || overlayDirty)
+      overlayRaf = global.requestAnimationFrame(overlayLoop);
+  }
+  function wakeOverlay() {
+    if (stream && !overlayRaf)
+      overlayRaf = global.requestAnimationFrame(overlayLoop);
   }
 
   function stopCamera() {
@@ -1445,6 +1493,7 @@
       var input = $("manual-id");
       ingestIds([input.value], "手入力");
       input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
       input.focus();
     });
 
@@ -1549,8 +1598,14 @@
       }
       saveData();
       var count = tempIds.length;
-      Object.keys(map).forEach(function (key) { $(map[key]).value = ""; });
-      $("bulk-clear-deadline").checked = false;
+      Object.keys(map).forEach(function (key) {
+        var field = $(map[key]);
+        field.value = "";
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      var clearDeadline = $("bulk-clear-deadline");
+      clearDeadline.checked = false;
+      clearDeadline.dispatchEvent(new Event("change", { bubbles: true }));
       if ($("bulk-reset-after").checked) {
         tempIds = [];
         saveTemp();
@@ -1564,7 +1619,7 @@
   /* ----- 検索・JSON入出力 ----- */
 
   safeInit("検索とJSON入出力", function () {
-    $("search").addEventListener("input", render);
+    $("search").addEventListener("input", scheduleRender);
 
     $("export-json").addEventListener("click", function () {
       var payload = exportData(data);
