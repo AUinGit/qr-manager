@@ -28,13 +28,14 @@ import type { GlassSurface } from './components/liquid-glass/glass-surface'
 // 面の下側が暗く濁る内側の陰影と暖色の集光も弱める。立体感と
 // 押下時の膨らみは残る。
 const SOFT_OPTICS: GlassOptics = {
-  shadow: 0.18,
-  shadowSoftness: 0.5,
-  shadowOffset: 0.4,
-  inner: 0.35,
-  caustic: 0.35,
-  reflection: 0.5,
-  light: 0.8,
+  // 隣の要素へ落ちる影が重なって面を暗くするため、ほぼ消える水準まで下げる。
+  shadow: 0.03,
+  shadowSoftness: 0.3,
+  shadowOffset: 0.2,
+  inner: 0.15,
+  caustic: 0.15,
+  reflection: 0.25,
+  light: 1,
 }
 
 // 主ボタン（tinted）は面色そのものがアクセント色だが、ガラスの
@@ -45,9 +46,10 @@ const SOFT_OPTICS: GlassOptics = {
 // まま（lightを上げると影はさらに弱まる）。膨らみは既定のまま。
 const PRIMARY_OPTICS: GlassOptics = {
   ...SOFT_OPTICS,
-  inner: 0.15,
-  caustic: 0.2,
-  reflection: 0.1,
+  shadow: 0.02,
+  inner: 0.05,
+  caustic: 0.05,
+  reflection: 0,
   light: 1,
 }
 

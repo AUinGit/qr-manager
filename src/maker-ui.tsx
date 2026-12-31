@@ -44,7 +44,7 @@ const THIN_OPTICS = {
 }
 // 入力欄の公式既定の影は強い（shadow 1.74、softness 4.17、offset 1.82）。
 // 濁りになるため大きく弱める。
-const INPUT_OPTICS = { ...THIN_OPTICS, shadow: 0.3, shadowSoftness: 0.8, shadowOffset: 0.5 }
+const INPUT_OPTICS = { ...THIN_OPTICS, shadow: 0.05, shadowSoftness: 0.4, shadowOffset: 0.25 }
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement | null
 const click = (id: string) => ($(id) as HTMLButtonElement | null)?.click()
