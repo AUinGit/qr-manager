@@ -16,25 +16,25 @@
  *   一切触れない。キャッシュは資産だけ。 */
 "use strict";
 
-var VERSION = "20261231at";
+var VERSION = "20261231au";
 var CACHE = "qr-manager-" + VERSION;
 var PRECACHE = [
   "./",
   "index.html",
   "maker.html",
   "reader.html",
-  "assets/common.css?v=20261231at",
-  "assets/glass.css?v=20261231at",
-  "assets/maker.css?v=20261231at",
-  "assets/reader.css?v=20261231at",
-  "assets/app.css?v=20261231at",
-  "assets/common.js?v=20261231at",
-  "assets/app.js?v=20261231at",
-  "assets/qrcode.js?v=20261231at",
-  "assets/maker.js?v=20261231at",
-  "assets/reader.js?v=20261231at",
-  "assets/app-ui.js?v=20261231at",
-  "assets/jsqr.min.js?v=20261231at"
+  "assets/common.css?v=20261231au",
+  "assets/glass.css?v=20261231au",
+  "assets/maker.css?v=20261231au",
+  "assets/reader.css?v=20261231au",
+  "assets/app.css?v=20261231au",
+  "assets/common.js?v=20261231au",
+  "assets/app.js?v=20261231au",
+  "assets/qrcode.js?v=20261231au",
+  "assets/maker.js?v=20261231au",
+  "assets/reader.js?v=20261231au",
+  "assets/app-ui.js?v=20261231au",
+  "assets/jsqr.min.js?v=20261231au"
 ];
 
 self.addEventListener("install", function (event) {

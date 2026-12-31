@@ -16,10 +16,10 @@
      背景がスクロールして上下で途切れたため、position: fixedの
      レイヤーで実際に固定する。繰り返さないので継ぎ目もない。 */
   --bg-image:
-    radial-gradient(120vmax 90vmax at 0% 0%, rgba(255, 214, 10, 0.18), rgba(255, 214, 10, 0) 62%),
-    radial-gradient(110vmax 85vmax at 100% 0%, rgba(255, 122, 61, 0.14), rgba(255, 122, 61, 0) 62%),
-    radial-gradient(110vmax 85vmax at 0% 100%, rgba(255, 170, 40, 0.15), rgba(255, 170, 40, 0) 62%),
-    radial-gradient(120vmax 90vmax at 100% 100%, rgba(146, 168, 105, 0.14), rgba(146, 168, 105, 0) 62%),
+    radial-gradient(120lvmax 90lvmax at 0% 0%, rgba(255, 214, 10, 0.18), rgba(255, 214, 10, 0) 62%),
+    radial-gradient(110lvmax 85lvmax at 100% 0%, rgba(255, 122, 61, 0.14), rgba(255, 122, 61, 0) 62%),
+    radial-gradient(110lvmax 85lvmax at 0% 100%, rgba(255, 170, 40, 0.15), rgba(255, 170, 40, 0) 62%),
+    radial-gradient(120lvmax 90lvmax at 100% 100%, rgba(146, 168, 105, 0.14), rgba(146, 168, 105, 0) 62%),
     linear-gradient(160deg, #f4ead2 0%, #f1e7d3 45%, #ece0c6 100%);
   --surface: #fbf6ea;
   --surface-sunken: #eadfc8;
@@ -35,10 +35,10 @@
     --accent-bright: #ffd60a;
     --bg: #17130d;
     --bg-image:
-      radial-gradient(120vmax 90vmax at 0% 0%, rgba(255, 214, 10, 0.20), rgba(255, 214, 10, 0) 62%),
-      radial-gradient(110vmax 85vmax at 100% 0%, rgba(255, 122, 61, 0.15), rgba(255, 122, 61, 0) 62%),
-      radial-gradient(110vmax 85vmax at 0% 100%, rgba(255, 170, 40, 0.16), rgba(255, 170, 40, 0) 62%),
-      radial-gradient(120vmax 90vmax at 100% 100%, rgba(120, 145, 82, 0.16), rgba(120, 145, 82, 0) 62%),
+      radial-gradient(120lvmax 90lvmax at 0% 0%, rgba(255, 214, 10, 0.20), rgba(255, 214, 10, 0) 62%),
+      radial-gradient(110lvmax 85lvmax at 100% 0%, rgba(255, 122, 61, 0.15), rgba(255, 122, 61, 0) 62%),
+      radial-gradient(110lvmax 85lvmax at 0% 100%, rgba(255, 170, 40, 0.16), rgba(255, 170, 40, 0) 62%),
+      radial-gradient(120lvmax 90lvmax at 100% 100%, rgba(120, 145, 82, 0.16), rgba(120, 145, 82, 0) 62%),
       linear-gradient(160deg, #241c11 0%, #1c1610 45%, #201a11 100%);
     --surface: #262017;
     --surface-sunken: #1e1912;
@@ -61,14 +61,9 @@ html, body {
    背景グラデーションの端の色に合わせ、途切れて見えないようにする。 */
 html {
   background-color: #f4ead2;
-  /* Safariのツールバー／セーフエリア周辺は固定レイヤーの外に
-     なることがあるため、土台（html）にも同じ広がりを描き、
-     上端・下端まで色が届くようにする。 */
-  background-image: var(--bg-image);
-  background-size: 100% 100vh;
-  background-size: 100% 100lvh;
-  background-repeat: no-repeat;
-  background-position: center top;
+  /* 土台にはグラデーションを描かない。htmlの背景は文書と一緒に
+     動き、固定レイヤーの透明部分や端から黄色い帯として見えた。
+     色は固定レイヤーの端の色に合わせた単色だけにする。 */
 }
 @media (prefers-color-scheme: dark) {
   html { background-color: #241c11; }
@@ -169,7 +164,10 @@ select.field { appearance: none; }
 .center-wrap {
   width: 100%;
   min-width: 0;
-  min-height: 100dvh;
+  /* dvhはツールバーの出入りで変わり中身が伸縮するため、
+     安定した小さい方のビューポート（svh）で固定する。 */
+  min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -219,12 +217,14 @@ select.field { appearance: none; }
   height: 140lvh;
   z-index: 0;
   pointer-events: none;
-  background-color: transparent;
+  /* 不透明にしてレイヤー全体に描く。以前は1画面分だけを中央に
+     置き上下20lvhが透明だったため、ツールバーの出入りで
+     グラデーションの上端（黄色の強い部分）が画面内に入り、
+     黄色い帯として見えた。端は画面外の上下20lvh先にあり、
+     帯の発生源が画面内にない。 */
+  background-color: var(--bg);
   background-image: var(--bg-image);
-  /* 広がり自体は1画面分を中央に置き、上下の余分な部分は
-     同じグラデーションの端の色でつなぐ。 */
-  background-size: 100% 100vh;
-  background-size: 100% 100lvh;
+  background-size: 100% 100%;
   background-position: center center;
   background-repeat: no-repeat;
 }
