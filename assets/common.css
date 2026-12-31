@@ -8,19 +8,11 @@
   --accent: #d9a400;
   --accent-bright: #ffd60a;
   --accent-text: #1a1400;
-  /* 背景は白に寄せすぎない。アンバーを軸に暖色と淡いオリーブの
-     広がりを置き、ガラスの縁で屈折と色の変化が見えるようにする。 */
-  --bg: #f1e7d3;
-  /* 広がりは1画面分に収め、固定レイヤー（.bg-fixed）に描く。
-     background-attachment: fixedはスマホのブラウザで効かず、
-     背景がスクロールして上下で途切れたため、position: fixedの
-     レイヤーで実際に固定する。繰り返さないので継ぎ目もない。 */
-  --bg-image:
-    radial-gradient(120lvmax 90lvmax at 0% 14%, rgba(255, 214, 10, 0.18), rgba(255, 214, 10, 0) 62%),
-    radial-gradient(110lvmax 85lvmax at 100% 14%, rgba(255, 122, 61, 0.14), rgba(255, 122, 61, 0) 62%),
-    radial-gradient(110lvmax 85lvmax at 0% 86%, rgba(255, 170, 40, 0.15), rgba(255, 170, 40, 0) 62%),
-    radial-gradient(120lvmax 90lvmax at 100% 86%, rgba(146, 168, 105, 0.14), rgba(146, 168, 105, 0) 62%),
-    linear-gradient(160deg, #f4ead2 0%, #f1e7d3 45%, #ece0c6 80%, #f4ead2 100%);
+  /* 背景は単色。グラデーションはスクロールやツールバーの出入りで
+     変化して帯・境目が出たためやめた。白に寄せすぎない暖かい砂色。 */
+  --bg: #f4ead2;
+  /* html/body/theme-color/固定レイヤーをすべて同じ単色にそろえ、
+     上端から下端まで境目なく、スクロールでも変化しない。 */
   --surface: #fbf6ea;
   --surface-sunken: #eadfc8;
   --text: #1c1a15;
@@ -33,13 +25,7 @@
   :root {
     --accent: #ffd60a;
     --accent-bright: #ffd60a;
-    --bg: #17130d;
-    --bg-image:
-      radial-gradient(120lvmax 90lvmax at 0% 14%, rgba(255, 214, 10, 0.20), rgba(255, 214, 10, 0) 62%),
-      radial-gradient(110lvmax 85lvmax at 100% 14%, rgba(255, 122, 61, 0.15), rgba(255, 122, 61, 0) 62%),
-      radial-gradient(110lvmax 85lvmax at 0% 86%, rgba(255, 170, 40, 0.16), rgba(255, 170, 40, 0) 62%),
-      radial-gradient(120lvmax 90lvmax at 100% 86%, rgba(120, 145, 82, 0.16), rgba(120, 145, 82, 0) 62%),
-      linear-gradient(160deg, #241c11 0%, #1c1610 45%, #201a11 80%, #241c11 100%);
+    --bg: #241c11;
     --surface: #262017;
     --surface-sunken: #1e1912;
     --text: #f2efe4;
@@ -226,10 +212,6 @@ select.field { appearance: none; }
      黄色い帯として見えた。端は画面外の上下20lvh先にあり、
      帯の発生源が画面内にない。 */
   background-color: var(--bg);
-  background-image: var(--bg-image);
-  background-size: 100% 100%;
-  background-position: center center;
-  background-repeat: no-repeat;
 }
 .screen { position: relative; z-index: 1; }
 @media print {
