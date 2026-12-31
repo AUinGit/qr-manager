@@ -3,9 +3,9 @@
  * IDを一時リストにためて、所在・期限・名称・教科・注釈を
  * 1つずつ／一括で登録・変更する。
  * QRデコードは同梱の jsQR（assets/jsqr.min.js、Apache License 2.0）。
- * BarcodeDetector が使える環境ではそちらを優先し、1枚の画像・映像から
- * 複数のQRコードをまとめて読む。jsQR の場合は重なり付きタイル分割で
- * 走査し、複数個に対応する。カメラでは読み取れたQRの位置に枠とIDを
+ * BarcodeDetector が使える環境ではそちらも使うが、画像では1回の
+ * detect で返る件数が限られるため、読めた分をマスクして jsQR の
+ * 候補塊走査を繰り返し、残りも読む。カメラでは読み取れたQRの位置に枠とIDを
  * リアルタイム表示し、新しく記録したものと記録済みを色で分ける。
  * 教材情報は localStorage に保存し、JSONで書き出し／読み込みできる。
  * 一時リストは sessionStorage に保持し、再読み込みで消えないようにする。 */
@@ -406,15 +406,22 @@
     var found = findCandidateClusters(imageData, knownRegions);
     var hits = [];
     found.clusters.forEach(function (c) {
-      var pad = Math.round(Math.max(c.w, c.h) * 0.28);
-      var x = c.x - pad, y = c.y - pad;
-      var w = c.w + pad * 2, h = c.h + pad * 2;
-      var scale = Math.max(1, Math.min(3, 192 / Math.max(w, h)));
-      var sub = extractScaledRegion(found.masked, x, y, w, h, scale);
-      var code = jsQRfn(sub.data, sub.width, sub.height, {
-        inversionAttempts: "dontInvert"
+      // QR内の白い帯で塊が割れていると、塊ぴったりの切り取りでは
+      // 全体が入らない。読めなければ余白を広げて読み直す。
+      var code = null, x = 0, y = 0, scale = 1;
+      [0.28, 0.75].forEach(function (ratio) {
+        if (code) return;
+        var pad = Math.round(Math.max(c.w, c.h) * ratio);
+        x = c.x - pad; y = c.y - pad;
+        var w = c.w + pad * 2, h = c.h + pad * 2;
+        scale = Math.max(1, Math.min(3, 192 / Math.max(w, h)));
+        var sub = extractScaledRegion(found.masked, x, y, w, h, scale);
+        var foundCode = jsQRfn(sub.data, sub.width, sub.height, {
+          inversionAttempts: "dontInvert"
+        });
+        if (foundCode && foundCode.location) code = foundCode;
       });
-      if (!code || !code.location) return;
+      if (!code) return;
       var loc = code.location;
       var corners = [
         loc.topLeftCorner, loc.topRightCorner,
@@ -431,6 +438,42 @@
       if (!duplicate) hits.push({ data: code.data, corners: corners });
     });
     return hits;
+  }
+
+  // 画像インポート用に、候補の塊を繰り返し読んで全QRを取り出す。
+  // BarcodeDetector は1回の detect で返す件数が限られることがあり
+  // （70面シート画像でちょうど10件だけ返り、再試行しても同じ10件
+  // だった）、全体を1回検出するだけでは残りが読めない。読めた分を
+  // マスクして残りの黒い塊だけを読み直すことを、新しく読めなくなる
+  // まで繰り返す。knownRegions には BarcodeDetector 等で先に読めた
+  // 分の位置を渡せる（その分は読み直さない）。
+  // 戻り値: [{data, corners}]（knownRegions の分は含まない）
+  function decodeImageDataCandidates(imageData, jsQRfn, knownRegions) {
+    if (typeof jsQRfn !== "function") return [];
+    var known = (knownRegions || []).filter(function (r) {
+      return r && r.corners && r.corners.length >= 3;
+    }).slice();
+    var found = [];
+    // 1回で候補は最大24件まで読むため、70件なら3回で足りる。
+    // 塊が文字等と混ざる画像でも際限なく回らないよう上限を付ける。
+    for (var iter = 0; iter < 12; iter++) {
+      var hits = decodeCandidateClusters(imageData, jsQRfn, known);
+      var progress = 0;
+      hits.forEach(function (hit) {
+        var center = cornersCenter(hit.corners);
+        var already = known.some(function (r) {
+          var c = cornersCenter(r.corners);
+          return Math.abs(c.x - center.x) < 30 &&
+                 Math.abs(c.y - center.y) < 30;
+        });
+        if (already) return;
+        known.push(hit);
+        found.push(hit);
+        progress++;
+      });
+      if (!progress) break;
+    }
+    return found;
   }
 
   // ImageData から全QRの文字列を取り出す（同じIDは1件にまとまる）。
@@ -515,6 +558,7 @@
     exportData: exportData,
     importData: importData,
     decodeImageData: decodeImageData,
+    decodeImageDataCandidates: decodeImageDataCandidates,
     decodeImageDataLocated: decodeImageDataLocated,
     decodeCameraImageData: decodeCameraImageData,
     maskKnownRegions: maskKnownRegions,
@@ -979,7 +1023,7 @@
     if (!jsQrPromise) {
       jsQrPromise = new Promise(function (resolve, reject) {
         var script = document.createElement("script");
-        script.src = "assets/jsqr.min.js?v=20261231ac";
+        script.src = "assets/jsqr.min.js?v=20261231ad";
         script.onload = function () { resolve(global.jsQR); };
         script.onerror = function () { jsQrPromise = null; reject(new Error("jsQRを読み込めませんでした")); };
         document.head.appendChild(script);
@@ -998,22 +1042,63 @@
     catch (e) { barcodeDetector = null; }
   }
 
-  // canvas から全QRの文字列を取り出す。maxK はタイル分割の細かさ
-  // （画像インポートは細かく、カメラは速さ優先で粗く）。
+  // canvas から全QRの文字列を取り出す（画像インポート用）。
+  // BarcodeDetector の detect は1回で返す件数が限られることがあり
+  // （70面シート画像で10件だけ返った）、それだけに頼ると残りが
+  // 読めない。先に読めた分の位置をマスクし、jsQR の候補塊走査を
+  // 繰り返して残りを取り、両方を合わせて重複を除く。
   function decodeCanvas(canvas, maxK) {
-    if (barcodeDetector) {
-      return barcodeDetector.detect(canvas).then(function (codes) {
-        return codes.map(function (c) { return c.rawValue; });
-      }).catch(function () { return decodeWithJsQr(canvas, maxK); });
-    }
-    return Promise.resolve(decodeWithJsQr(canvas, maxK));
+    if (!barcodeDetector) return decodeWithJsQr(canvas, maxK, []);
+    return barcodeDetector.detect(canvas).then(function (codes) {
+      var hits = codes.map(function (c) {
+        var corners = null;
+        if (c.cornerPoints && c.cornerPoints.length === 4) {
+          corners = c.cornerPoints.map(function (p) {
+            return { x: p.x, y: p.y };
+          });
+        } else if (c.boundingBox) {
+          var b = c.boundingBox;
+          corners = [
+            { x: b.x, y: b.y }, { x: b.x + b.width, y: b.y },
+            { x: b.x + b.width, y: b.y + b.height },
+            { x: b.x, y: b.y + b.height }
+          ];
+        }
+        return { data: c.rawValue, corners: corners };
+      });
+      var known = hits.filter(function (h) { return h.corners; });
+      return decodeWithJsQr(canvas, maxK, known).then(function (rest) {
+        var seen = {};
+        var all = [];
+        hits.map(function (h) { return h.data; }).concat(rest)
+          .forEach(function (id) {
+            if (!seen[id]) { seen[id] = true; all.push(id); }
+          });
+        return all;
+      }, function () {
+        // jsQR が読み込めなくても BarcodeDetector の分は返す
+        return hits.map(function (h) { return h.data; });
+      });
+    }).catch(function () { return decodeWithJsQr(canvas, maxK, []); });
   }
 
-  function decodeWithJsQr(canvas, maxK) {
+  function decodeWithJsQr(canvas, maxK, knownRegions) {
     return ensureJsQr().then(function (jsQRfn) {
       var ctx = canvas.getContext("2d", { willReadFrequently: true });
       var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      return decodeImageData(imageData, jsQRfn, maxK);
+      var hits = decodeImageDataCandidates(imageData, jsQRfn, knownRegions);
+      var seen = {};
+      var found = [];
+      hits.forEach(function (hit) {
+        if (!seen[hit.data]) { seen[hit.data] = true; found.push(hit.data); }
+      });
+      // 候補塊で1件も読めない画像（反転QR、塊が背景とつながる写真
+      // など）は、従来のタイル分割走査へ落とす。先に読めた分がある
+      // ときはタイル走査の重さに見合わないため行わない。
+      if (!found.length && !(knownRegions && knownRegions.length)) {
+        return decodeImageData(imageData, jsQRfn, maxK);
+      }
+      return found;
     });
   }
 
