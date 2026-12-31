@@ -48,7 +48,7 @@ export function IndexApp() {
   return (
     <>
       <main className="center-wrap">
-        <div className="-mb-4 flex w-full max-w-[560px] justify-end">
+        <div className="sticky top-3 z-40 -mb-4 flex w-full max-w-[560px] justify-end">
           <CraftMenuButton />
         </div>
         <GlassCard surface={itemSurface(dark)} optics={THIN_OPTICS} className="soft-card border-transparent! dark:border-white/5! rounded-full! px-7 py-2.5">

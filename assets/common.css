@@ -100,8 +100,16 @@ button.touch-none { touch-action: none; }
   outline-offset: 2px;
 }
 
-/* ヘッダー（共通） */
+/* ヘッダー（共通）。スクロールしても上部に浮いたまま表示する
+   （sticky）。中身は項目ごとに別体のガラスで、ヘッダー自体には
+   面を付けないため、背後をスクロールする内容の上に浮いて見える。
+   連携設定（Popover）は最前面に出るため、浮いたヘッダーの上でも
+   操作できる。カメラ読み取り中はreader.css／reader.js側で
+   ヘッダー含め停止以外を操作不能にする（見た目は変えない）。 */
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
   gap: 12px;

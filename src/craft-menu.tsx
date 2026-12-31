@@ -33,6 +33,18 @@ import {
 const $ = (id: string) => document.getElementById(id) as HTMLElement | null
 const click = (id: string) => ($(id) as HTMLButtonElement | null)?.click()
 
+// 他画面（maker／reader）の入力欄と同じ面色・質感。指定しないと
+// 公式既定のclear面になり、白い設定面の上では灰色に見えた。
+// ダークの面色はパネルと同じ #3d2f1d（被覆1）で統一する。
+const INPUT_OPTICS = {
+  rim: 0.65, rimWidth: 0.6, bevel: 0.7,
+  borderAlpha: 0, outlineAlpha: 0.04, outlineWidth: 0.5,
+  inner: 0.2, reflection: 0.2, caustic: 0.2,
+  mirror: 0,
+  shadow: 0.05, shadowSoftness: 0.4, shadowOffset: 0.25,
+  dark: { tintColor: '#3d2f1d', tint: 1, borderAlpha: 0.06, outlineAlpha: 0.03 },
+}
+
 /** 素の入力欄へ写す公式GlassInput。値は素の欄が正本で、開くたび
     最新値を読む。制御は公式の value＋onValueChange で受ける。
     onChangeだけだと値の確定が再描画後になり、⌘V等の変更操作が
@@ -55,6 +67,7 @@ function MirrorInput({ id, label, placeholder, type }: {
     <Field>
       <FieldLabel>{label}</FieldLabel>
       <GlassInput
+        surface="hybrid" optics={INPUT_OPTICS}
         size="md"
         className="w-full"
         placeholder={placeholder}
@@ -107,6 +120,7 @@ function DocSelect() {
   }, [])
   return (
     <GlassSelect
+      surface="hybrid"
       label="対象ドキュメント"
       className="w-full"
       value={state.value}
@@ -152,10 +166,14 @@ export function CraftMenuButton() {
           仕組み（tintedなButton Groupが使うもの）。これがないと
           ダークの面は公式既定の灰色（PANEL_DARK #333）になり、
           周りの暖色いパネルと合わなかった。面色はパネルと同じ
-          ライト #fbf6ea／ダーク #3d2f1d にする。 */}
+          ライト #fbf6ea／ダーク #3d2f1d にする。
+          背景色には ! が要る: 公式トリガーの既定 bg-white/60・
+          dark:bg-white/10 は生成CSSでこちらの bg-[#fbf6ea]・
+          dark:bg-[#3d2f1d] より後ろにあり、同じ強さでは既定が
+          勝って面が白くなっていた（実測: 生成CSSの出現順）。 */}
       <GlassPopoverTrigger
         data-glass-fill=""
-        className="craft-menu-btn h-10! w-10 bg-[#fbf6ea] px-0! text-lg leading-none dark:bg-[#3d2f1d]"
+        className="craft-menu-btn h-10! w-10 border-transparent! bg-[#fbf6ea]! px-0! text-lg leading-none dark:bg-[#3d2f1d]!"
         aria-label="Craft連携設定" title="Craft連携設定">
         …
       </GlassPopoverTrigger>
@@ -181,8 +199,12 @@ export function CraftMenuButton() {
             溶け合わない。16px間隔では ky < 0.375 の間くっついた。
             状態表示（最低2行36.4px）と前後の余白12pxずつで
             隙間は60.4px以上になり、見える縮小率ではくっつかない。 */}
-        <GlassButtonGroup size="md" aria-label="Craft連携の操作"
-          className="self-start">
+        {/* tintedで面色そのものをパネルと同じ暖色にする。既定の
+            clear面だと設定面の色を拾って灰色寄りになった。
+            背景色の ! は公式既定 bg-white/60・dark:bg-white/10 に
+            生成CSSの順序で負けないため。 */}
+        <GlassButtonGroup size="md" material="tinted" aria-label="Craft連携の操作"
+          className="self-start border-transparent! bg-[#fbf6ea]! text-neutral-900 shadow-none! dark:bg-[#3d2f1d]! dark:text-white">
           <GlassButtonGroupItem onClick={() => click('craft-test')}>
             接続確認
           </GlassButtonGroupItem>
@@ -201,7 +223,7 @@ export function CraftMenuButton() {
           onClick={() => click('craft-save')}>
           Craftへ書き込む
         </GlassButton>
-        <GlassPopoverClose className="w-full">閉じる</GlassPopoverClose>
+        <GlassPopoverClose className="w-full bg-[#fbf6ea]! text-neutral-900 dark:bg-[#3d2f1d]! dark:text-white">閉じる</GlassPopoverClose>
       </GlassPopoverContent>
     </GlassPopover>
   )
