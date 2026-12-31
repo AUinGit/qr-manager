@@ -37,6 +37,22 @@ const SOFT_OPTICS: GlassOptics = {
   light: 0.8,
 }
 
+// 主ボタン（tinted）は面色そのものがアクセント色だが、ガラスの
+// 上部反射（reflection）が面全体を約8%暗くし、内側の陰影と合わせて
+// Tabs選択の同じ黄色より暗い金色に見えていた（実機計測で面色の
+// 約0.87倍）。主ボタンだけ反射と内側の陰影をさらに弱め、光を
+// 既定へ戻して、面色がほぼそのまま出るようにする。影は弱めた
+// まま（lightを上げると影はさらに弱まる）。膨らみは既定のまま。
+const PRIMARY_OPTICS: GlassOptics = {
+  ...SOFT_OPTICS,
+  inner: 0.15,
+  caustic: 0.2,
+  reflection: 0.1,
+  light: 1,
+}
+
+const opticsFor = (material: GlassMaterial) => (material === 'tinted' ? PRIMARY_OPTICS : SOFT_OPTICS)
+
 type Size = 'sm' | 'md' | 'lg'
 const sizes: Record<Size, string> = {
   sm: 'h-8 gap-1.5 px-4 text-[13px] [&_svg]:size-3.5',
@@ -76,7 +92,7 @@ export function SoftGlassButton({
   const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${sizes[size]} ${fallback[material]}`
   const content = (label: ReactNode) => (
     <>
-      <GlassLayer material={material} surface={surface} tint={tint} optics={SOFT_OPTICS} />
+      <GlassLayer material={material} surface={surface} tint={tint} optics={opticsFor(material)} />
       <GlassSwap>{label}</GlassSwap>
     </>
   )
@@ -128,7 +144,7 @@ export function SoftGlassButtonGroup({
       className={`inline-flex shrink-0 items-center ${corners} ${bodies[size]} font-semibold whitespace-nowrap select-none ${fallback[material]} ${className}`}
       {...rest}
     >
-      <GlassLayer material={material} surface={surface} tint={tint} optics={SOFT_OPTICS} />
+      <GlassLayer material={material} surface={surface} tint={tint} optics={opticsFor(material)} />
       <GroupContext.Provider value={{ size }}>{children}</GroupContext.Provider>
     </Toolbar>
   )
