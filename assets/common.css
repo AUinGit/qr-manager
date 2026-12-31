@@ -16,10 +16,11 @@
      背景がスクロールして上下で途切れたため、position: fixedの
      レイヤーで実際に固定する。繰り返さないので継ぎ目もない。 */
   --bg-image:
-    radial-gradient(55dvh 34dvh at 8% 26%, rgba(255, 214, 10, 0.40), rgba(255, 214, 10, 0) 70%),
-    radial-gradient(48dvh 30dvh at 104% 58%, rgba(255, 122, 61, 0.28), rgba(255, 122, 61, 0) 70%),
-    radial-gradient(42dvh 26dvh at 76% 80%, rgba(146, 168, 105, 0.30), rgba(146, 168, 105, 0) 70%),
-    linear-gradient(180deg, #f7efdd 0%, #eee0c6 50%, #f7efdd 100%);
+    radial-gradient(120vmax 90vmax at 0% 0%, rgba(255, 214, 10, 0.40), rgba(255, 214, 10, 0) 62%),
+    radial-gradient(110vmax 85vmax at 100% 0%, rgba(255, 122, 61, 0.32), rgba(255, 122, 61, 0) 62%),
+    radial-gradient(110vmax 85vmax at 0% 100%, rgba(255, 170, 40, 0.34), rgba(255, 170, 40, 0) 62%),
+    radial-gradient(120vmax 90vmax at 100% 100%, rgba(146, 168, 105, 0.32), rgba(146, 168, 105, 0) 62%),
+    linear-gradient(160deg, #f6e3b4 0%, #f1e2c2 45%, #e8d9b4 100%);
   --surface: #fbf6ea;
   --surface-sunken: #eadfc8;
   --text: #1c1a15;
@@ -34,10 +35,11 @@
     --accent-bright: #ffd60a;
     --bg: #17130d;
     --bg-image:
-      radial-gradient(55dvh 34dvh at 8% 26%, rgba(255, 214, 10, 0.30), rgba(255, 214, 10, 0) 70%),
-      radial-gradient(48dvh 30dvh at 104% 58%, rgba(255, 122, 61, 0.20), rgba(255, 122, 61, 0) 70%),
-      radial-gradient(42dvh 26dvh at 76% 80%, rgba(120, 145, 82, 0.22), rgba(120, 145, 82, 0) 70%),
-      linear-gradient(180deg, #201a11 0%, #191410 50%, #201a11 100%);
+      radial-gradient(120vmax 90vmax at 0% 0%, rgba(255, 214, 10, 0.38), rgba(255, 214, 10, 0) 62%),
+      radial-gradient(110vmax 85vmax at 100% 0%, rgba(255, 122, 61, 0.30), rgba(255, 122, 61, 0) 62%),
+      radial-gradient(110vmax 85vmax at 0% 100%, rgba(255, 170, 40, 0.32), rgba(255, 170, 40, 0) 62%),
+      radial-gradient(120vmax 90vmax at 100% 100%, rgba(120, 145, 82, 0.32), rgba(120, 145, 82, 0) 62%),
+      linear-gradient(160deg, #2a2113 0%, #1e1810 45%, #241c11 100%);
     --surface: #262017;
     --surface-sunken: #1e1912;
     --text: #f2efe4;
@@ -57,9 +59,9 @@ html, body {
 }
 /* 画面外（ステータスバー周辺や引っ張った余白）に見える地の色は、
    背景グラデーションの端の色に合わせ、途切れて見えないようにする。 */
-html { background-color: #f7efdd; }
+html { background-color: #f3e0ae; }
 @media (prefers-color-scheme: dark) {
-  html { background-color: #201a11; }
+  html { background-color: #2a2113; }
 }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans",
@@ -199,12 +201,11 @@ select.field { appearance: none; }
   position: fixed;
   /* 上端から下端までくまなく覆う。セーフエリアやアドレスバーの
      出入り、引っ張った余白でも途切れないよう上下に余分に伸ばす。 */
-  top: -12vh;
-  top: -12lvh;
+  top: 0;
   left: 0;
   width: 100%;
-  height: 124vh;
-  height: 124lvh;
+  height: 100vh;
+  height: 100lvh;
   z-index: 0;
   pointer-events: none;
   background-color: var(--bg);
