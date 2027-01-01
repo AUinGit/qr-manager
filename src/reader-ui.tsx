@@ -74,8 +74,8 @@ function useText(id: string): string {
 }
 
 function Portal({ id, children }: { id: string; children: React.ReactNode }) {
-  const [host, setHost] = useState<HTMLElement | null>(null)
-  useEffect(() => { setHost($(id)) }, [id])
+  // 置き場所は文書内に最初からあるため、初回描画から流し込む。
+  const [host] = useState<HTMLElement | null>(() => $(id))
   return host ? createPortal(children, host) : null
 }
 
