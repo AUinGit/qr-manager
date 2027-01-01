@@ -49,13 +49,10 @@ const INPUT_OPTICS = { ...THIN_OPTICS, shadow: 0.05, shadowSoftness: 0.4, shadow
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement | null
 const click = (id: string) => ($(id) as HTMLButtonElement | null)?.click()
-// 素の要素（ドロップ枠・貼り付け欄・色欄・発行結果）は公式部品が
-// ないため、置き場所が描かれた時点でその中へ移す。親の再描画待ちに
-// すると、再読み込み時に他のボタンを押すまで出てこなくなる。
-function moveInto(slot: HTMLElement | null, id: string) {
-  const el = $(id)
-  if (slot && el && el.parentElement !== slot) slot.appendChild(el)
-}
+// 公式部品がない素の要素（ドロップ枠・貼り付け欄・色欄・発行結果）は、
+// 非表示置き場から移すのではなく、ここでその場に描く。移動方式では
+// 再読み込み時に他のボタンを押すまで出てこないことが実機で起きた。
+// maker.js側は委譲と出現時の初期化で結線する。
 const fire = (el: HTMLElement, type: string) =>
   el.dispatchEvent(new Event(type, { bubbles: true }))
 
@@ -321,8 +318,11 @@ const ImportSection = memo(function ImportSection({ importMode, comma, dark }: {
   const theme = dark ? 'dark' : 'light'
   return (
       <Section value="import" title="インポート">
-        <div id="drop-zone-slot" ref={(el) => { moveInto(el, 'maker-drop-zone') }} />
-        <div id="paste-slot" ref={(el) => { moveInto(el, 'paste-area') }} />
+        <div className="drop-zone" id="maker-drop-zone" role="button" tabIndex={0}>
+          CSV／テキストファイルをクリックして選択、またはドロップ
+        </div>
+        <textarea className="field" id="paste-area"
+          placeholder="ここに貼り付けても取り込めます（1行に1件）" />
         <div className="flex flex-wrap items-center gap-2">
           <GlassTabs surface={itemSurface(dark)}
             aria-label="取り込み方"
@@ -379,7 +379,11 @@ const RandomSection = memo(function RandomSection({ dark }: { dark: boolean }) {
             ランダム発行
           </GlassButton>
         </div>
-        <div id="random-output-slot" ref={(el) => { moveInto(el, 'random-output-wrap') }} />
+        <div id="random-output-wrap">
+          <p className="note" id="random-status">Craftの登録済みIDを除外して、4桁のランダムIDを発行します。発行済みの記録は残らないため、発行したらすぐに登録してください。</p>
+          <textarea className="field" id="random-output" readOnly
+            placeholder="発行したIDがカンマ区切りでここに出ます" />
+        </div>
         <div className="flex flex-wrap gap-2">
           <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="border-transparent! shadow-none! max-sm:min-h-10 max-sm:flex-1" onClick={() => click('random-copy')}>CSVをコピー</GlassButton>
           <GlassButton surface="liquid" tint={BUTTON_TINT} size="md" className="border-transparent! shadow-none! max-sm:min-h-10 max-sm:flex-1" onClick={() => click('random-download')}>CSVをダウンロード</GlassButton>
@@ -430,7 +434,22 @@ const QrSection = memo(function QrSection({ size, sizeText, ec, version, version
           />
         </div>
         {warn && <p className="warn">{warn}</p>}
-        <div id="color-slot" ref={(el) => { moveInto(el, 'color-fields') }} />
+        <div id="color-fields">
+          <div>
+            <label>前景色</label>
+            <div className="row">
+              <input type="color" id="fg-color" defaultValue="#000000" />
+              <input className="field hex-field grow" id="fg-hex" maxLength={7} autoComplete="off" />
+            </div>
+          </div>
+          <div>
+            <label>背景色</label>
+            <div className="row">
+              <input type="color" id="bg-color" defaultValue="#ffffff" />
+              <input className="field hex-field grow" id="bg-hex" maxLength={7} autoComplete="off" />
+            </div>
+          </div>
+        </div>
       </Section>
   )
 })
@@ -490,7 +509,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
   return (
     <>
       <div className="sidebar-col">
-        <GlassAccordion variant="tiles" multiple bounce={false} optics={THIN_OPTICS} defaultValue={LEFT_DEFAULT}>
+        <GlassAccordion variant="tiles" multiple bounce={false} optics={THIN_OPTICS} defaultValue={LEFT_DEFAULT} keepMounted>
           <InputSection cellLabel={snap.cellLabel} cellValue={snap.cellValue}
             selection={snap.selection} seqCleared={snap.seqCleared} dark={dark} />
           <ImportSection importMode={snap.importMode} comma={snap.comma} dark={dark} />
@@ -498,7 +517,7 @@ function Sidebar({ snap, dark }: { snap: Snap; dark: boolean }) {
         </GlassAccordion>
       </div>
       <div className="sidebar-col">
-        <GlassAccordion variant="tiles" multiple bounce={false} optics={THIN_OPTICS} defaultValue={RIGHT_DEFAULT}>
+        <GlassAccordion variant="tiles" multiple bounce={false} optics={THIN_OPTICS} defaultValue={RIGHT_DEFAULT} keepMounted>
           <QrSection size={snap.size} sizeText={snap.sizeText} ec={snap.ec}
             version={snap.version} versionOpts={snap.versionOpts} warn={snap.warn} dark={dark} />
           <OrderSection direction={snap.direction} directionOpts={snap.directionOpts}
@@ -564,13 +583,6 @@ const BottomBar = memo(function BottomBar({ page, selection, prevDis, nextDis, u
 export function MakerApp() {
   const snap = useSnap()
   const dark = useDark()
-  // 置き場所のrefで移すのが本筋。ここは念のための再確認。
-  useEffect(() => {
-    moveInto($('drop-zone-slot'), 'maker-drop-zone')
-    moveInto($('paste-slot'), 'paste-area')
-    moveInto($('color-slot'), 'color-fields')
-    moveInto($('random-output-slot'), 'random-output-wrap')
-  })
   return (
     <>
       <Portal id="header-root"><Header count={snap.count} save={snap.save} /></Portal>

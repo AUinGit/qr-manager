@@ -14,8 +14,8 @@
 </div>
 
 <!-- 素の要素：maker.jsの結線先。見た目はmaker-ui（公式Liquid Glass）が担い、
-     ここへ橋渡しする。ドロップ枠・貼り付け欄・色欄は公式部品がないため
-     素のままサイドバーへ差し込まれる。 -->
+     ここへ橋渡しする。ドロップ枠・貼り付け欄・色欄・発行結果は
+     公式部品がないため、maker-uiがサイドバーのその場に素の要素として描く。 -->
 <div class="native-staging" aria-hidden="true">
   <span id="count-label">0件</span>
   <span id="save-state"></span>
@@ -70,33 +70,6 @@
     <button id="clear-confirm" tabindex="-1">消去する</button>
   </div>
 
-  <!-- ここから下はサイドバーへ差し込まれる素の部品 -->
-  <div class="drop-zone" id="maker-drop-zone" role="button" tabindex="0">
-    CSV／テキストファイルをクリックして選択、またはドロップ
-  </div>
-  <div id="random-output-wrap">
-    <p class="note" id="random-status">Craftの登録済みIDを除外して、4桁のランダムIDを発行します。発行済みの記録は残らないため、発行したらすぐに登録してください。</p>
-    <textarea class="field" id="random-output" readonly
-      placeholder="発行したIDがカンマ区切りでここに出ます"></textarea>
-  </div>
-  <textarea class="field" id="paste-area"
-    placeholder="ここに貼り付けても取り込めます（1行に1件）"></textarea>
-  <div id="color-fields">
-    <div>
-      <label>前景色</label>
-      <div class="row">
-        <input type="color" id="fg-color">
-        <input class="field hex-field grow" id="fg-hex" maxlength="7" autocomplete="off">
-      </div>
-    </div>
-    <div>
-      <label>背景色</label>
-      <div class="row">
-        <input type="color" id="bg-color">
-        <input class="field hex-field grow" id="bg-hex" maxlength="7" autocomplete="off">
-      </div>
-    </div>
-  </div>
 </div>
 
 <div id="print-area"></div>

@@ -693,11 +693,20 @@
       state.selection = clamp(state.selection, 0, maxIndex());
     });
   }
-  var dropZone = document.getElementById("maker-drop-zone");
+  /* ドロップ枠・貼り付け欄は見た目層（maker-ui）がサイドバーの
+   * その場に描くため、このスクリプトの実行時点ではまだ無い。
+   * 直接結線せず、文書への委譲で受ける。 */
   var fileInput = document.getElementById("file-input");
-  dropZone.addEventListener("click", function () { fileInput.click(); });
-  dropZone.addEventListener("keydown", function (event) {
-    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileInput.click(); }
+  function dropZoneOf(event) {
+    return event.target.closest ? event.target.closest("#maker-drop-zone") : null;
+  }
+  document.addEventListener("click", function (event) {
+    if (dropZoneOf(event)) fileInput.click();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (dropZoneOf(event) && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault(); fileInput.click();
+    }
   });
   fileInput.addEventListener("change", function () {
     if (fileInput.files.length) readFile(fileInput.files[0]);
@@ -709,24 +718,30 @@
     reader.readAsText(file);
   }
   ["dragenter", "dragover"].forEach(function (name) {
-    dropZone.addEventListener(name, function (event) {
+    document.addEventListener(name, function (event) {
+      var zone = dropZoneOf(event);
+      if (!zone) return;
       event.preventDefault();
-      dropZone.classList.add("dragover");
+      zone.classList.add("dragover");
     });
   });
   ["dragleave", "drop"].forEach(function (name) {
-    dropZone.addEventListener(name, function (event) {
+    document.addEventListener(name, function (event) {
+      var zone = dropZoneOf(event);
+      if (!zone) return;
       event.preventDefault();
-      dropZone.classList.remove("dragover");
+      zone.classList.remove("dragover");
     });
   });
-  dropZone.addEventListener("drop", function (event) {
+  document.addEventListener("drop", function (event) {
+    if (!dropZoneOf(event)) return;
     var files = event.dataTransfer.files;
     if (files.length) readFile(files[0]);
     else importItems(parseImport(event.dataTransfer.getData("text/plain")));
   });
   document.getElementById("paste-import").addEventListener("click", function () {
     var area = document.getElementById("paste-area");
+    if (!area) return;
     importItems(parseImport(area.value));
     area.value = "";
   });
@@ -924,21 +939,26 @@
     settingsChanged();
   });
 
+  /* 色欄も見た目層がその場に描くため、委譲で受け、要素が
+   * 現れた時点で設定値を写す（下の監視）。 */
   function bindColor(colorId, hexId, key) {
-    var color = document.getElementById(colorId);
-    var hex = document.getElementById(hexId);
     function refresh() {
-      color.value = state.settings[key];
-      hex.value = state.settings[key].toUpperCase();
+      var color = document.getElementById(colorId);
+      var hex = document.getElementById(hexId);
+      if (color) color.value = state.settings[key];
+      if (hex) hex.value = state.settings[key].toUpperCase();
     }
-    color.addEventListener("input", function () {
-      state.settings[key] = color.value;
-      hex.value = color.value.toUpperCase();
+    document.addEventListener("input", function (event) {
+      if (event.target.id !== colorId) return;
+      state.settings[key] = event.target.value;
+      var hex = document.getElementById(hexId);
+      if (hex) hex.value = event.target.value.toUpperCase();
       scheduleRenderSheets();
       markDirty();
     });
-    hex.addEventListener("change", function () {
-      var value = hex.value.trim();
+    document.addEventListener("change", function (event) {
+      if (event.target.id !== hexId) return;
+      var value = event.target.value.trim();
       if (/^#[0-9a-fA-F]{6}$/.test(value)) {
         state.settings[key] = value.toLowerCase();
         settingsChanged();
@@ -950,6 +970,17 @@
   }
   var refreshFg = bindColor("fg-color", "fg-hex", "fg");
   var refreshBg = bindColor("bg-color", "bg-hex", "bg");
+  (function watchColorFields() {
+    var sidebar = document.getElementById("sidebar-root");
+    if (!sidebar || !window.MutationObserver) return;
+    var mo = new MutationObserver(function () {
+      if (document.getElementById("fg-color")) {
+        refreshFg(); refreshBg();
+        mo.disconnect();
+      }
+    });
+    mo.observe(sidebar, { childList: true, subtree: true });
+  })();
 
   function refreshSettingsUI() {
     refreshSize();
